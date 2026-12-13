@@ -728,7 +728,7 @@ class FlappyScenePainter extends CustomPainter {
 
   void _drawGroupSkyWatermark(Canvas canvas, Size size, double groundTop) {
     final double fontSize = (size.width * 0.044).clamp(15.5, 28.0);
-    const String prefixText = "Let's Play with ";
+    const String prefixText = "Let's Play With ";
     const String brandText = '2130 Group';
 
     final TextStyle prefixBase = TextStyle(
@@ -2751,9 +2751,10 @@ class FlappyScenePainter extends CustomPainter {
 
   void _drawFloatingFeedbacks(Canvas canvas) {
     for (final FloatingFeedback fb in feedbacks) {
-      final bool isHighlightPopup = fb.text.contains('COIN') ||
-          fb.text.contains('RANK UP') ||
-          fb.text.contains('LEVEL UP');
+      final String upperText = fb.text.toUpperCase();
+      final bool isHighlightPopup = upperText.contains('COIN') ||
+          upperText.contains('RANK UP') ||
+          upperText.contains('LEVEL UP');
       final TextPainter tp = TextPainter(
         text: TextSpan(
           text: fb.text,

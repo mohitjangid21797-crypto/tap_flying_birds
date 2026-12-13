@@ -205,6 +205,40 @@ class BirdUpgradeResult {
   final String? reason;
 }
 
+class PillarDiamondMilestoneResult {
+  const PillarDiamondMilestoneResult({
+    required this.milestonesEarned,
+    required this.diamondsAwarded,
+    required this.newClaimedMilestones,
+    this.latestMilestonePillars,
+  });
+
+  final int milestonesEarned;
+  final int diamondsAwarded;
+  final int newClaimedMilestones;
+  final int? latestMilestonePillars;
+}
+
+class CoinExchangeResult {
+  const CoinExchangeResult({
+    required this.ok,
+    required this.goldenCoins,
+    required this.diamonds,
+    this.coinsSpent = 0,
+    this.diamondsAdded = 0,
+    this.deficit = 0,
+    this.reason,
+  });
+
+  final bool ok;
+  final int goldenCoins;
+  final int diamonds;
+  final int coinsSpent;
+  final int diamondsAdded;
+  final int deficit;
+  final String? reason;
+}
+
 class AchievementStats {
   const AchievementStats({
     required this.totalPillars,
@@ -240,42 +274,42 @@ class AchievementDef {
     AchievementDef(
       id: 'first_flight',
       title: 'First Flight',
-      description: 'Clear 10 total pillars',
+      description: 'Clear 10 Total Pillars',
       diamondReward: 15,
       check: (AchievementStats s) => s.totalPillars >= 10,
     ),
     AchievementDef(
       id: 'level_two_pilot',
       title: 'Sky Climber',
-      description: 'Reach Level 2 (50 pillars cleared)',
+      description: 'Reach Level 2 (50 Pillars Cleared)',
       diamondReward: 25,
       check: (AchievementStats s) => s.totalPillars >= 50,
     ),
     AchievementDef(
       id: 'centurion_pillars',
       title: 'Centurion Flyer',
-      description: 'Clear 100 total pillars',
+      description: 'Clear 100 Total Pillars',
       diamondReward: 40,
       check: (AchievementStats s) => s.totalPillars >= 100,
     ),
     AchievementDef(
       id: 'level_four_ace',
       title: 'Horizon Master',
-      description: 'Reach Level 4 (225 pillars cleared)',
+      description: 'Reach Level 4 (225 Pillars Cleared)',
       diamondReward: 65,
       check: (AchievementStats s) => s.totalPillars >= 225,
     ),
     AchievementDef(
       id: 'sharpshooter_25',
       title: 'Sharpshooter',
-      description: 'Score 25+ in a single run',
+      description: 'Score 25+ In A Single Run',
       diamondReward: 30,
       check: (AchievementStats s) => s.bestScore >= 25,
     ),
     AchievementDef(
       id: 'ace_pilot_50',
       title: 'Ace Pilot',
-      description: 'Score 50+ in a single run',
+      description: 'Score 50+ In A Single Run',
       diamondReward: 60,
       check: (AchievementStats s) => s.bestScore >= 50,
     ),
@@ -289,14 +323,14 @@ class AchievementDef {
     AchievementDef(
       id: 'collector_bird',
       title: 'Flock Collector',
-      description: 'Unlock 3 birds with Diamonds',
+      description: 'Unlock 3 Birds With Diamonds',
       diamondReward: 30,
       check: (AchievementStats s) => s.unlockedBirdsCount >= 3,
     ),
     AchievementDef(
       id: 'explorer_maps',
       title: 'World Explorer',
-      description: 'Unlock 5 maps with Diamonds',
+      description: 'Unlock 5 Maps With Diamonds',
       diamondReward: 45,
       check: (AchievementStats s) => s.unlockedMapsCount >= 5,
     ),
@@ -574,6 +608,63 @@ class CoinProgression {
     );
   }
 
+  static const int pillarsPerMilestoneDiamond = 200;
+  static const int milestoneDiamondReward = 1;
+  static const int coinExchangeCost = 100;
+  static const int coinExchangeRewardDiamonds = 1;
+
+  static int nextPillarMilestoneTarget(int claimedMilestones) {
+    final int safeClaimed = math.max(0, claimedMilestones);
+    return (safeClaimed + 1) * pillarsPerMilestoneDiamond;
+  }
+
+  static PillarDiamondMilestoneResult claimPillarDiamondMilestones(
+    int totalPillars,
+    int claimedMilestones,
+  ) {
+    final int safePillars = math.max(0, totalPillars);
+    final int safeClaimed = math.max(0, claimedMilestones);
+    final int reachedMilestones = safePillars ~/ pillarsPerMilestoneDiamond;
+    final int earned = math.max(0, reachedMilestones - safeClaimed);
+    if (earned <= 0) {
+      return PillarDiamondMilestoneResult(
+        milestonesEarned: 0,
+        diamondsAwarded: 0,
+        newClaimedMilestones: safeClaimed,
+      );
+    }
+    return PillarDiamondMilestoneResult(
+      milestonesEarned: earned,
+      diamondsAwarded: earned * milestoneDiamondReward,
+      newClaimedMilestones: reachedMilestones,
+      latestMilestonePillars: reachedMilestones * pillarsPerMilestoneDiamond,
+    );
+  }
+
+  static CoinExchangeResult exchangeCoinsForDiamond(
+    int goldenCoins,
+    int diamonds,
+  ) {
+    final int safeCoins = math.max(0, goldenCoins);
+    final int safeDiamonds = math.max(0, diamonds);
+    if (safeCoins < coinExchangeCost) {
+      return CoinExchangeResult(
+        ok: false,
+        goldenCoins: safeCoins,
+        diamonds: safeDiamonds,
+        deficit: coinExchangeCost - safeCoins,
+        reason: 'insufficient_coins',
+      );
+    }
+    return CoinExchangeResult(
+      ok: true,
+      goldenCoins: safeCoins - coinExchangeCost,
+      diamonds: safeDiamonds + coinExchangeRewardDiamonds,
+      coinsSpent: coinExchangeCost,
+      diamondsAdded: coinExchangeRewardDiamonds,
+    );
+  }
+
   static List<AchievementDef> evaluateNewAchievements(
     AchievementStats stats,
     List<String> unlockedAchievementIds,
@@ -591,6 +682,7 @@ class CoinProgression {
 enum MilestoneBannerKind {
   rankUp,
   levelUp,
+  pillarDiamond,
 }
 
 class MilestoneBannerEvent {
@@ -601,6 +693,8 @@ class MilestoneBannerEvent {
     this.prevLevel,
     this.rankBadge,
     this.prevRankBadge,
+    this.diamondsAwarded,
+    this.milestonePillars,
   });
 
   final MilestoneBannerKind kind;
@@ -609,10 +703,13 @@ class MilestoneBannerEvent {
   final int? prevLevel;
   final RankBadge? rankBadge;
   final RankBadge? prevRankBadge;
+  final int? diamondsAwarded;
+  final int? milestonePillars;
 
   String get dedupeKey => switch (kind) {
         MilestoneBannerKind.rankUp => 'rank:${rankBadge?.id ?? 'unknown'}',
         MilestoneBannerKind.levelUp => 'level:${level ?? 0}',
+        MilestoneBannerKind.pillarDiamond => 'pillar:${milestonePillars ?? 0}',
       };
 }
 

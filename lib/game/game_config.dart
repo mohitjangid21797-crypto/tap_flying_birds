@@ -47,9 +47,9 @@ extension GraphicsQualityConfig on GraphicsQuality {
       };
 
   String get hint => switch (this) {
-        GraphicsQuality.low => 'Battery saver & max FPS',
-        GraphicsQuality.medium => 'Balanced particles & glow',
-        GraphicsQuality.high => 'Full 3D bloom & rays',
+        GraphicsQuality.low => 'Battery Saver & Max FPS',
+        GraphicsQuality.medium => 'Balanced Particles & Glow',
+        GraphicsQuality.high => 'Full 3D Bloom & Rays',
       };
 
   double get particleScale => switch (this) {
@@ -289,9 +289,9 @@ extension GameModeConfig on GameMode {
 
   String get subtitle => switch (this) {
         GameMode.classic =>
-          'Balanced 3D sky pillars with well-spaced Golden Coins',
+          'Balanced 3D Sky Pillars With Well-Spaced Golden Coins',
         GameMode.speedUp =>
-          'Speed ramps up every point + dynamic Golden Coin arcs',
+          'Speed Ramps Up Every Point + Dynamic Golden Coin Arcs',
       };
 
   double get pipeSpeed => switch (this) {
@@ -428,25 +428,25 @@ extension BirdSkinConfig on BirdSkin {
 
   String get capabilitySummary => switch (this) {
         BirdSkin.skyCap =>
-          'Steady lift & crisp control across calm valley winds',
+          'Steady Lift & Crisp Control Across Calm Valley Winds',
         BirdSkin.solarAce =>
-          'Low-gravity glide & +8% lift to master deep canyons',
+          'Low-Gravity Glide & +8% Lift To Master Deep Canyons',
         BirdSkin.emeraldJet =>
-          '+12% cruise speed & 10% slimmer frame for tight gates',
+          '+12% Cruise Speed & 10% Slimmer Frame For Tight Gates',
         BirdSkin.auroraOwl =>
-          '1.55x wide Coin Magnet & 0.92x smooth polar glide',
+          '1.55x Wide Coin Magnet & 0.92x Smooth Polar Glide',
         BirdSkin.emberPhoenix =>
-          '+6% flap lift, +4% speed & 0.96x agile blaze frame',
+          '+6% Flap Lift, +4% Speed & 0.96x Agile Blaze Frame',
         BirdSkin.frostGlider =>
-          'Heavy wind-cutting stability, +8% lift & 1.20x magnet',
+          'Heavy Wind-Cutting Stability, +8% Lift & 1.20x Magnet',
         BirdSkin.duneSwift =>
-          'Smallest hitbox (0.84x) & crisp micro-tap agility',
+          'Smallest Hitbox (0.84x) & Crisp Micro-Tap Agility',
         BirdSkin.coralDiver =>
-          '0.80x ultra-buoyant float, 1.35x magnet & 0.90x hull',
+          '0.80x Ultra-Buoyant Float, 1.35x Magnet & 0.90x Hull',
         BirdSkin.neonCyber =>
-          '+10% overdrive speed, 1.35x magnet & 0.88x precision hull',
+          '+10% Overdrive Speed, 1.35x Magnet & 0.88x Precision Hull',
         BirdSkin.cosmicVoid =>
-          'Apex stats: 0.86x glide, 0.86x hitbox & 1.50x Coin Magnet',
+          'Apex Stats: 0.86x Glide, 0.86x Hitbox & 1.50x Coin Magnet',
       };
 
   int get homeBiomeIndex => index;
@@ -660,11 +660,11 @@ extension PremiumBirdSkinConfig on PremiumBirdSkin {
 
   String get capabilitySummary => switch (this) {
         PremiumBirdSkin.royalSovereign =>
-          '0.96x smooth glide, 1.25x Coin Magnet, -6% hitbox & +4% Lift',
+          '0.96x Smooth Glide, 1.25x Coin Magnet, -6% Hitbox & +4% Lift',
         PremiumBirdSkin.shadowPhantom =>
           '-14% Precision Hitbox (0.86x), +8% Speed & 1.25x Coin Magnet',
         PremiumBirdSkin.heartSeraph =>
-          '1.60x Coin Magnet, 0.90x glide, +4% lift & -10% precision hitbox',
+          '1.60x Coin Magnet, 0.90x Glide, +4% Lift & -10% Precision Hitbox',
         PremiumBirdSkin.prismaticApex =>
           '0.84x Feather Glide, -15% Hitbox, +6% Speed & 1.45x Coin Magnet',
       };
@@ -1403,16 +1403,16 @@ class GameMap {
           'Skyline Spire',
         ],
         stageFlavor: [
-          'Pastel daytime valley with smooth breeze',
-          'Rolling meadow thermals & crisp gates',
-          'Sweet clover fields beneath high cumulus',
-          'Soft pink ridges at midday glow',
-          'Sunlit flower basin & gentle gusts',
-          'Elevated cloud terraces above the hills',
-          'Prismatic horizon after spring rain',
-          'Open wind plains built for clean rhythm',
-          'Cool morning mist along green cliffs',
-          'High citadel towers of the Skylands',
+          'Pastel Daytime Valley With Smooth Breeze',
+          'Rolling Meadow Thermals & Crisp Gates',
+          'Sweet Clover Fields Beneath High Cumulus',
+          'Soft Pink Ridges At Midday Glow',
+          'Sunlit Flower Basin & Gentle Gusts',
+          'Elevated Cloud Terraces Above The Hills',
+          'Prismatic Horizon After Spring Rain',
+          'Open Wind Plains Built For Clean Rhythm',
+          'Cool Morning Mist Along Green Cliffs',
+          'High Citadel Towers Of The Skylands',
         ],
       ),
       _BiomeBlueprint(
@@ -1464,16 +1464,16 @@ class GameMap {
           'Horizon Overlook',
         ],
         stageFlavor: [
-          'Warm canyon ridges at golden dusk',
-          'Steep copper plateaus & warm downdrafts',
-          'Glowing amber stone towers over the gorge',
-          'Saffron-lit cliffs requiring steady lift',
-          'Ancient sandstone arches in low sun',
-          'Narrow evening ravine with heavy air',
-          'Towering crimson spires in twilight haze',
-          'Blazing pass right below the setting sun',
-          'Deep red canyon bends & pulsing gates',
-          'Summit edge overlooking the dusk sea',
+          'Warm Canyon Ridges At Golden Dusk',
+          'Steep Copper Plateaus & Warm Downdrafts',
+          'Glowing Amber Stone Towers Over The Gorge',
+          'Saffron-Lit Cliffs Requiring Steady Lift',
+          'Ancient Sandstone Arches In Low Sun',
+          'Narrow Evening Ravine With Heavy Air',
+          'Towering Crimson Spires In Twilight Haze',
+          'Blazing Pass Right Below The Setting Sun',
+          'Deep Red Canyon Bends & Pulsing Gates',
+          'Summit Edge Overlooking The Dusk Sea',
         ],
       ),
       _BiomeBlueprint(
@@ -1525,16 +1525,16 @@ class GameMap {
           'Worldtree Summit',
         ],
         stageFlavor: [
-          'Lush canopy skies & misty peaks',
-          'Tight fern gaps demanding agile flight',
-          'Shaded timber arches & hovering gates',
-          'Slender bamboo pillars in quick succession',
-          'Humid waterfall haze & brisk currents',
-          'Emerald cascades beside ancient ruins',
-          'Tangled canopy lanes built for slim flyers',
-          'Sunbeams piercing high jungle leaves',
-          'Dense green heartland with nimble turns',
-          'Crown of the ancient forest colossus',
+          'Lush Canopy Skies & Misty Peaks',
+          'Tight Fern Gaps Demanding Agile Flight',
+          'Shaded Timber Arches & Hovering Gates',
+          'Slender Bamboo Pillars In Quick Succession',
+          'Humid Waterfall Haze & Brisk Currents',
+          'Emerald Cascades Beside Ancient Ruins',
+          'Tangled Canopy Lanes Built For Slim Flyers',
+          'Sunbeams Piercing High Jungle Leaves',
+          'Dense Green Heartland With Nimble Turns',
+          'Crown Of The Ancient Forest Colossus',
         ],
       ),
       _BiomeBlueprint(
@@ -1586,16 +1586,16 @@ class GameMap {
           'Midnight Crown',
         ],
         stageFlavor: [
-          'Starlit polar sky & glowing ribbons',
-          'Faint northern lights over indigo hills',
-          'Mirror-still fjords under crescent moon',
-          'Rippling teal ribbons across dark skies',
-          'Silvery peaks where drifting coins shine',
-          'Streaking meteor trails in calm night air',
-          'Electric indigo clouds & crystal towers',
-          'Deep polar valley favoring wide magnets',
-          'Radiant violet bands overhead',
-          'Highest midnight observatory of the North',
+          'Starlit Polar Sky & Glowing Ribbons',
+          'Faint Northern Lights Over Indigo Hills',
+          'Mirror-Still Fjords Under Crescent Moon',
+          'Rippling Teal Ribbons Across Dark Skies',
+          'Silvery Peaks Where Drifting Coins Shine',
+          'Streaking Meteor Trails In Calm Night Air',
+          'Electric Indigo Clouds & Crystal Towers',
+          'Deep Polar Valley Favoring Wide Magnets',
+          'Radiant Violet Bands Overhead',
+          'Highest Midnight Observatory Of The North',
         ],
       ),
       _BiomeBlueprint(
@@ -1647,16 +1647,16 @@ class GameMap {
           'Inferno Citadel',
         ],
         stageFlavor: [
-          'Blazing caldera horizon & ash winds',
-          'Cracked volcanic rim above molten pools',
-          'Rising heat plumes & heavy armor tests',
-          'Smoldering skies thick with glowing embers',
-          'Sharp obsidian monoliths in red eclipse',
-          'Golden-orange vents beneath dark ash',
-          'Fast thermal streams through basalt walls',
-          'Fiery ring peak demanding shield endurance',
-          'Solar eclipse over the volcano heart',
-          'Citadel forged inside the final crater',
+          'Blazing Caldera Horizon & Ash Winds',
+          'Cracked Volcanic Rim Above Molten Pools',
+          'Rising Heat Plumes & Heavy Armor Tests',
+          'Smoldering Skies Thick With Glowing Embers',
+          'Sharp Obsidian Monoliths In Red Eclipse',
+          'Golden-Orange Vents Beneath Dark Ash',
+          'Fast Thermal Streams Through Basalt Walls',
+          'Fiery Ring Peak Demanding Shield Endurance',
+          'Solar Eclipse Over The Volcano Heart',
+          'Citadel Forged Inside The Final Crater',
         ],
       ),
       _BiomeBlueprint(
@@ -1708,16 +1708,16 @@ class GameMap {
           'Absolute Zero',
         ],
         stageFlavor: [
-          'Crisp frozen pass with bracing headwinds',
-          'Translucent ice monoliths gleaming bright',
-          'Deep polar snowfields & icy currents',
-          'Carved blue ice canyons at high noon',
-          'Sparkling frost chambers in Arctic sun',
-          'Sweeping snow squalls over tundra hills',
-          'Hanging crystal stalactites & slick gates',
-          'Sub-zero gales favoring armored stability',
-          'Refracted glacier prisms in clear air',
-          'Frozen summit at the pole of the world',
+          'Crisp Frozen Pass With Bracing Headwinds',
+          'Translucent Ice Monoliths Gleaming Bright',
+          'Deep Polar Snowfields & Icy Currents',
+          'Carved Blue Ice Canyons At High Noon',
+          'Sparkling Frost Chambers In Arctic Sun',
+          'Sweeping Snow Squalls Over Tundra Hills',
+          'Hanging Crystal Stalactites & Slick Gates',
+          'Sub-Zero Gales Favoring Armored Stability',
+          'Refracted Glacier Prisms In Clear Air',
+          'Frozen Summit At The Pole Of The World',
         ],
       ),
       _BiomeBlueprint(
@@ -1769,16 +1769,16 @@ class GameMap {
           'Solar Pyramid',
         ],
         stageFlavor: [
-          'Endless sculpted dunes & narrow stone gates',
-          'Palm mirage shimmering above hot sand',
-          'Carved desert columns with tight precision',
-          'Swift desert winds rushing over golden crests',
-          'Tall sun-baked obelisks casting sharp shadows',
-          'Rolling waves of gold beneath clear blue sky',
-          'Gilded sandstone pillars guarding treasure',
-          'Swirling sand currents through tight gaps',
-          'Ancient desert monument at noon blaze',
-          'Apex temple spire rising above the sands',
+          'Endless Sculpted Dunes & Narrow Stone Gates',
+          'Palm Mirage Shimmering Above Hot Sand',
+          'Carved Desert Columns With Tight Precision',
+          'Swift Desert Winds Rushing Over Golden Crests',
+          'Tall Sun-Baked Obelisks Casting Sharp Shadows',
+          'Rolling Waves Of Gold Beneath Clear Blue Sky',
+          'Gilded Sandstone Pillars Guarding Treasure',
+          'Swirling Sand Currents Through Tight Gaps',
+          'Ancient Desert Monument At Noon Blaze',
+          'Apex Temple Spire Rising Above The Sands',
         ],
       ),
       _BiomeBlueprint(
@@ -1830,16 +1830,16 @@ class GameMap {
           'Abyssal Crown',
         ],
         stageFlavor: [
-          'Vibrant coral spires beneath teal currents',
-          'Heavy ocean pull testing buoyant flyers',
-          'Luminous pearls & rising sea bubbles',
-          'Swaying emerald kelp & glowing reef gates',
-          'Sun-dappled ocean shallows & glowing pearls',
-          'Rose-coral pillars pulsing with sea light',
-          'Forgotten marble ruins under blue depths',
-          'Glowing deep-sea plankton & drifting rays',
-          'High-pressure trench requiring smooth float',
-          'Deepest glowing sanctum of the reef',
+          'Vibrant Coral Spires Beneath Teal Currents',
+          'Heavy Ocean Pull Testing Buoyant Flyers',
+          'Luminous Pearls & Rising Sea Bubbles',
+          'Swaying Emerald Kelp & Glowing Reef Gates',
+          'Sun-Dappled Ocean Shallows & Glowing Pearls',
+          'Rose-Coral Pillars Pulsing With Sea Light',
+          'Forgotten Marble Ruins Under Blue Depths',
+          'Glowing Deep-Sea Plankton & Drifting Rays',
+          'High-Pressure Trench Requiring Smooth Float',
+          'Deepest Glowing Sanctum Of The Reef',
         ],
       ),
       _BiomeBlueprint(
@@ -1891,16 +1891,16 @@ class GameMap {
           'Mainframe Spire',
         ],
         stageFlavor: [
-          'Electric magenta sunset & high-speed lanes',
-          'Synthwave skyline glowing in laser cyan',
-          'Rapid cyber towers built for overdrive flyers',
-          'Precision grid pillars humming with voltage',
-          'Holographic billboards over violet haze',
-          'Superfast skyway with pulsing tesla arcs',
-          'Mirrored chrome skyscrapers at midnight',
-          'Neon circuit boards beneath glowing moon',
-          'Charged energy sector for fast coin farming',
-          'Pinnacle spire of the digital metropolis',
+          'Electric Magenta Sunset & High-Speed Lanes',
+          'Synthwave Skyline Glowing In Laser Cyan',
+          'Rapid Cyber Towers Built For Overdrive Flyers',
+          'Precision Grid Pillars Humming With Voltage',
+          'Holographic Billboards Over Violet Haze',
+          'Superfast Skyway With Pulsing Tesla Arcs',
+          'Mirrored Chrome Skyscrapers At Midnight',
+          'Neon Circuit Boards Beneath Glowing Moon',
+          'Charged Energy Sector For Fast Coin Farming',
+          'Pinnacle Spire Of The Digital Metropolis',
         ],
       ),
       _BiomeBlueprint(
@@ -1952,16 +1952,16 @@ class GameMap {
           'Omega Singularity',
         ],
         stageFlavor: [
-          'Deep cosmic rift lit by distant galaxies',
-          'Violet nebula clouds & swift astral gates',
-          'Spinning pulsar beacons in zero-dust void',
-          'Radiant energy columns across starfields',
-          'Event horizon edge built for apex flyers',
-          'Golden asteroid ribbons & narrow portals',
-          'Exploding starlight casting prism hues',
-          'Shadowed crown of twin eclipsing moons',
-          'Ancient starforge at the edge of space',
-          'Stage 100 — ultimate test of mastery',
+          'Deep Cosmic Rift Lit By Distant Galaxies',
+          'Violet Nebula Clouds & Swift Astral Gates',
+          'Spinning Pulsar Beacons In Zero-Dust Void',
+          'Radiant Energy Columns Across Starfields',
+          'Event Horizon Edge Built For Apex Flyers',
+          'Golden Asteroid Ribbons & Narrow Portals',
+          'Exploding Starlight Casting Prism Hues',
+          'Shadowed Crown Of Twin Eclipsing Moons',
+          'Ancient Starforge At The Edge Of Space',
+          'Stage 100 — Ultimate Test Of Mastery',
         ],
       ),
     ];

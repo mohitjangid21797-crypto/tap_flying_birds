@@ -50,7 +50,7 @@ class _SplashScreenState extends State<SplashScreen>
   double _elapsed = 0.0;
   double _displayProgress = 0.0;
   double _targetProgress = 0.14;
-  String _statusLabel = 'Initializing engine...';
+  String _statusLabel = 'Initializing Engine...';
 
   bool _bootStarted = false;
   bool _initDone = false;
@@ -100,7 +100,7 @@ class _SplashScreenState extends State<SplashScreen>
         )
         .particleScale;
     _targetProgress = 0.44;
-    _statusLabel = 'Loading audio & 3D assets...';
+    _statusLabel = 'Loading Audio & 3D Assets...';
     await Future<void>.delayed(Duration.zero);
     if (!mounted) return;
     setState(() {});
@@ -130,8 +130,8 @@ class _SplashScreenState extends State<SplashScreen>
     setState(() {
       _targetProgress = 0.82;
       _statusLabel = (snapshot.bestScore > 0 || snapshot.highestLevel > 1)
-          ? 'Restoring Lv ${snapshot.highestLevel} progress...'
-          : 'Preparing flight deck...';
+          ? 'Restoring LV ${snapshot.highestLevel} Progress...'
+          : 'Preparing Flight Deck...';
     });
 
     await Future<void>.delayed(const Duration(milliseconds: 180));
@@ -145,7 +145,7 @@ class _SplashScreenState extends State<SplashScreen>
     _initDone = true;
     setState(() {
       _targetProgress = 1.0;
-      _statusLabel = 'Ready for takeoff';
+      _statusLabel = 'Ready For Takeoff';
     });
   }
 
@@ -324,7 +324,7 @@ class _SplashScreenState extends State<SplashScreen>
                               Opacity(
                                 opacity: reveal,
                                 child: _SplashOutlinedTitle(
-                                  text: 'TAP FLYING BIRD',
+                                  text: 'Tap Flying Bird',
                                   fontSize: compact ? 30 : 42,
                                   strokeWidth: compact ? 6 : 7,
                                 ),

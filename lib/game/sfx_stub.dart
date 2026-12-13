@@ -287,6 +287,12 @@ int? readWebTotalPillars() =>
 void writeWebTotalPillars(int pillars) =>
     _NativeLocalStorage.writeInt('flappy_total_pillars', pillars);
 
+int? readWebClaimedPillarMilestones() =>
+    _NativeLocalStorage.readInt('flappy_claimed_pillar_milestones');
+
+void writeWebClaimedPillarMilestones(int milestones) =>
+    _NativeLocalStorage.writeInt('flappy_claimed_pillar_milestones', milestones);
+
 String? readWebUnlockedMaps() =>
     _NativeLocalStorage.readString('flappy_unlocked_maps');
 

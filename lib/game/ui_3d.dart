@@ -64,6 +64,492 @@ class _PressDepth3DState extends State<PressDepth3D> {
   }
 }
 
+/// Play Store–grade 3D extruded bevel button with top specular rim,
+/// gradient face, optional animated diagonal sheen sweep, and tactile press depth.
+class TactileButton3D extends StatefulWidget {
+  const TactileButton3D({
+    super.key,
+    required this.label,
+    required this.color,
+    required this.shadowColor,
+    required this.onPressed,
+    this.topColor,
+    this.textColor = Colors.white,
+    this.icon,
+    this.trailing,
+    this.height = 48.0,
+    this.borderRadius = 14.0,
+    this.fontSize = 15.0,
+    this.letterSpacing = 0.4,
+    this.depth = 4.0,
+    this.enableSheen = false,
+    this.enabled = true,
+    this.padding = const EdgeInsets.symmetric(horizontal: 14),
+  });
+
+  final String label;
+  final Color color;
+  final Color shadowColor;
+  final VoidCallback? onPressed;
+  final Color? topColor;
+  final Color textColor;
+  final IconData? icon;
+  final Widget? trailing;
+  final double height;
+  final double borderRadius;
+  final double fontSize;
+  final double letterSpacing;
+  final double depth;
+  final bool enableSheen;
+  final bool enabled;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  State<TactileButton3D> createState() => _TactileButton3DState();
+}
+
+class _TactileButton3DState extends State<TactileButton3D>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _sheenController;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncSheen();
+  }
+
+  @override
+  void didUpdateWidget(covariant TactileButton3D oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.enableSheen != widget.enableSheen ||
+        oldWidget.enabled != widget.enabled) {
+      _syncSheen();
+    }
+  }
+
+  void _syncSheen() {
+    final bool disableAnim = MediaQuery.disableAnimationsOf(context);
+    final bool shouldAnimate =
+        widget.enableSheen && widget.enabled && !disableAnim;
+    if (shouldAnimate) {
+      _sheenController ??= AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 2800),
+      );
+      if (!_sheenController!.isAnimating) {
+        _sheenController!.repeat();
+      }
+    } else {
+      _sheenController?.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _sheenController?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isActive = widget.enabled && widget.onPressed != null;
+    final Color baseColor = isActive ? widget.color : const Color(0xFFE2E8F0);
+    final Color top = isActive
+        ? (widget.topColor ??
+            Color.lerp(baseColor, Colors.white, 0.24) ??
+            baseColor)
+        : const Color(0xFFF8FAFC);
+    final Color lip = isActive ? widget.shadowColor : const Color(0xFFCBD5E1);
+    final Color fg = isActive ? widget.textColor : const Color(0xFF64748B);
+    final BorderRadius radius = BorderRadius.circular(widget.borderRadius);
+
+    return PressDepth3D(
+      enabled: isActive,
+      pressedScale: 0.97,
+      pressedOffsetY: math.max(1.5, widget.depth * 0.65),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        child: InkWell(
+          onTap: isActive ? widget.onPressed : null,
+          borderRadius: radius,
+          child: Container(
+            constraints: BoxConstraints(minHeight: widget.height),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: <Color>[top, baseColor],
+              ),
+              borderRadius: radius,
+              border: Border.all(
+                color: isActive
+                    ? Colors.white.withValues(alpha: 0.34)
+                    : GameColors.panelBorder.withValues(alpha: 0.14),
+                width: 1.2,
+              ),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: lip,
+                  offset: Offset(0, widget.depth),
+                ),
+                BoxShadow(
+                  color: (isActive ? baseColor : const Color(0xFF0F2744))
+                      .withValues(alpha: isActive ? 0.24 : 0.08),
+                  blurRadius: isActive ? 12 : 6,
+                  offset: Offset(0, widget.depth + 2),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(
+                math.max(0.0, widget.borderRadius - 1.0),
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    top: 0,
+                    left: 8,
+                    right: 8,
+                    height: 1.5,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: <Color>[
+                              Colors.white.withValues(alpha: 0.0),
+                              Colors.white.withValues(alpha: isActive ? 0.55 : 0.65),
+                              Colors.white.withValues(alpha: 0.0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (_sheenController != null &&
+                      widget.enableSheen &&
+                      isActive &&
+                      !MediaQuery.disableAnimationsOf(context))
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: AnimatedBuilder(
+                          animation: _sheenController!,
+                          builder: (BuildContext context, _) {
+                            final double t = _sheenController!.value;
+                            if (t > 0.55) {
+                              return const SizedBox.shrink();
+                            }
+                            final double sweep = (t / 0.55) * 2.8 - 1.4;
+                            return DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment(sweep - 0.55, -0.8),
+                                  end: Alignment(sweep + 0.55, 0.8),
+                                  colors: <Color>[
+                                    Colors.white.withValues(alpha: 0.0),
+                                    Colors.white.withValues(alpha: 0.26),
+                                    Colors.white.withValues(alpha: 0.0),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  Padding(
+                    padding: widget.padding,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (widget.icon != null) ...[
+                          Icon(widget.icon, color: fg, size: widget.fontSize + 4),
+                          const SizedBox(width: 6),
+                        ],
+                        Flexible(
+                          child: Text(
+                            widget.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: fg,
+                              fontSize: widget.fontSize,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: widget.letterSpacing,
+                            ),
+                          ),
+                        ),
+                        if (widget.trailing != null) ...[
+                          const SizedBox(width: 6),
+                          widget.trailing!,
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Consistent 3D close button with crisp 'Close' text label for modals.
+class ModalCloseButton3D extends StatelessWidget {
+  const ModalCloseButton3D({
+    super.key,
+    required this.onPressed,
+  });
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return PressDepth3D(
+      pressedScale: 0.94,
+      pressedOffsetY: 1.5,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(11),
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(11),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: <Color>[Colors.white, Color(0xFFF1F5F9)],
+              ),
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(
+                color: GameColors.panelBorder.withValues(alpha: 0.16),
+              ),
+              boxShadow: const <BoxShadow>[
+                BoxShadow(
+                  color: Color(0xFFCBD5E1),
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.close_rounded,
+                  size: 15,
+                  color: GameColors.brandNavy,
+                ),
+                SizedBox(width: 4),
+                Text(
+                  'Close',
+                  style: TextStyle(
+                    color: GameColors.brandNavy,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Subtle 3D perspective float & sway animation for hero crests, showcase pills,
+/// and modal headers. Respects reduced motion and low-graphics settings.
+class FloatingPerspective3D extends StatefulWidget {
+  const FloatingPerspective3D({
+    super.key,
+    required this.child,
+    this.floatAmplitude = 4.0,
+    this.tiltAmplitudeY = 0.09,
+    this.tiltAmplitudeX = 0.05,
+    this.periodSeconds = 4.8,
+    this.phaseOffset = 0.0,
+    this.enabled = true,
+  });
+
+  final Widget child;
+  final double floatAmplitude;
+  final double tiltAmplitudeY;
+  final double tiltAmplitudeX;
+  final double periodSeconds;
+  final double phaseOffset;
+  final bool enabled;
+
+  @override
+  State<FloatingPerspective3D> createState() => _FloatingPerspective3DState();
+}
+
+class _FloatingPerspective3DState extends State<FloatingPerspective3D>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: (widget.periodSeconds * 1000).round()),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncAnimation();
+  }
+
+  @override
+  void didUpdateWidget(covariant FloatingPerspective3D oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncAnimation();
+  }
+
+  void _syncAnimation() {
+    final bool disable =
+        MediaQuery.disableAnimationsOf(context) || !widget.enabled;
+    if (disable) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool disable =
+        MediaQuery.disableAnimationsOf(context) || !widget.enabled;
+    if (disable) {
+      return widget.child;
+    }
+
+    return AnimatedBuilder(
+      animation: _controller,
+      child: widget.child,
+      builder: (BuildContext context, Widget? child) {
+        final double angle =
+            ((_controller.value + widget.phaseOffset) % 1.0) * math.pi * 2.0;
+        final double dy = math.sin(angle) * widget.floatAmplitude;
+        final double ry = math.sin(angle * 0.5) * widget.tiltAmplitudeY;
+        final double rx = math.cos(angle) * widget.tiltAmplitudeX;
+        final Matrix4 matrix = Matrix4.identity()
+          ..setEntry(3, 2, 0.0016)
+          ..rotateY(ry)
+          ..rotateX(rx);
+        return Transform.translate(
+          offset: Offset(0.0, dy),
+          child: Transform(
+            alignment: Alignment.center,
+            transform: matrix,
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Interactive 3D perspective card tilt responding to pointer drag/hover with
+/// smooth spring return when released.
+class InteractiveTilt3D extends StatefulWidget {
+  const InteractiveTilt3D({
+    super.key,
+    required this.child,
+    this.maxTilt = 0.16,
+    this.enabled = true,
+  });
+
+  final Widget child;
+  final double maxTilt;
+  final bool enabled;
+
+  @override
+  State<InteractiveTilt3D> createState() => _InteractiveTilt3DState();
+}
+
+class _InteractiveTilt3DState extends State<InteractiveTilt3D> {
+  double _tiltX = 0.0;
+  double _tiltY = 0.0;
+
+  void _updateFromLocal(Offset localPosition, Size size) {
+    if (!widget.enabled || size.width <= 0 || size.height <= 0) return;
+    final double nx = ((localPosition.dx / size.width) - 0.5) * 2.0;
+    final double ny = ((localPosition.dy / size.height) - 0.5) * 2.0;
+    setState(() {
+      _tiltY = (nx * widget.maxTilt).clamp(-widget.maxTilt, widget.maxTilt);
+      _tiltX = (-ny * widget.maxTilt).clamp(-widget.maxTilt, widget.maxTilt);
+    });
+  }
+
+  void _resetTilt() {
+    if (_tiltX == 0.0 && _tiltY == 0.0) return;
+    setState(() {
+      _tiltX = 0.0;
+      _tiltY = 0.0;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool disable =
+        MediaQuery.disableAnimationsOf(context) || !widget.enabled;
+    if (disable) {
+      return widget.child;
+    }
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        return Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerMove: (PointerMoveEvent ev) {
+            final RenderBox? box = context.findRenderObject() as RenderBox?;
+            if (box != null) {
+              _updateFromLocal(ev.localPosition, box.size);
+            }
+          },
+          onPointerUp: (_) => _resetTilt(),
+          onPointerCancel: (_) => _resetTilt(),
+          child: MouseRegion(
+            onHover: (PointerHoverEvent ev) {
+              final RenderBox? box = context.findRenderObject() as RenderBox?;
+              if (box != null) {
+                _updateFromLocal(ev.localPosition, box.size);
+              }
+            },
+            onExit: (_) => _resetTilt(),
+            child: TweenAnimationBuilder<Offset>(
+              duration: const Duration(milliseconds: 160),
+              curve: Curves.easeOutCubic,
+              tween: Tween<Offset>(end: Offset(_tiltX, _tiltY)),
+              builder: (BuildContext context, Offset tilt, Widget? child) {
+                final Matrix4 matrix = Matrix4.identity()
+                  ..setEntry(3, 2, 0.0018)
+                  ..rotateX(tilt.dx)
+                  ..rotateY(tilt.dy);
+                return Transform(
+                  alignment: Alignment.center,
+                  transform: matrix,
+                  child: child,
+                );
+              },
+              child: widget.child,
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// Elevated 3D card surface with top inner specular bevel, layered depth shadow,
 /// and subtle satin gradient.
 class DimensionalCard3D extends StatelessWidget {
@@ -150,7 +636,7 @@ class DimensionalCard3D extends StatelessWidget {
                       gradient: LinearGradient(
                         colors: <Color>[
                           Colors.white.withValues(alpha: 0.25),
-                          Colors.white.withValues(alpha: 0.92),
+                          Colors.white.withValues(alpha: 0.94),
                           Colors.white.withValues(alpha: 0.25),
                         ],
                       ),
@@ -471,8 +957,8 @@ class AnimatedMetricText extends StatelessWidget {
   }
 }
 
-/// Smooth 3D entrance animation (fade + slight Y-rise + scale) that runs once
-/// on mount and stays <= 260ms so modal transitions stay crisp.
+/// Smooth 3D entrance animation (fade + slight Y-rise + scale + subtle 3D pitch)
+/// that runs once on mount and stays <= 260ms so modal transitions stay crisp.
 class StaggeredEntrance3D extends StatefulWidget {
   const StaggeredEntrance3D({
     super.key,
@@ -538,13 +1024,21 @@ class _StaggeredEntrance3DState extends State<StaggeredEntrance3D>
         final double dy = (1.0 - t) * widget.offsetY;
         final double scale =
             widget.beginScale + (1.0 - widget.beginScale) * t;
+        final double pitch = (1.0 - t) * 0.08;
+        final Matrix4 matrix = Matrix4.identity()
+          ..setEntry(3, 2, 0.0014)
+          ..rotateX(pitch);
         return Opacity(
           opacity: t.clamp(0.0, 1.0),
           child: Transform.translate(
-            offset: Offset(0, dy),
+            offset: Offset(0.0, dy),
             child: Transform.scale(
               scale: scale,
-              child: child,
+              child: Transform(
+                alignment: Alignment.center,
+                transform: matrix,
+                child: child,
+              ),
             ),
           ),
         );

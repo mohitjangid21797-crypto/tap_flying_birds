@@ -91,7 +91,7 @@ class BirdShop extends StatelessWidget {
                             const SizedBox(width: 6),
                             const Flexible(
                               child: Text(
-                                'ELITE BIRD SHOP',
+                                'Elite Bird Shop',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -106,7 +106,7 @@ class BirdShop extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '$ownedCount/${PremiumBirdSkin.values.length} Elite Skins · Unlock permanently with Diamonds',
+                          '$ownedCount/${PremiumBirdSkin.values.length} Elite Skins · Unlock Permanently With Diamonds',
                           style: const TextStyle(
                             color: Color(0xFF475569),
                             fontSize: 11,
@@ -359,7 +359,7 @@ class _PremiumSkinCard extends StatelessWidget {
               children: [
                 PressDepth3D(
                   child: Tooltip(
-                    message: 'Inspect ${skin.label} in 3D',
+                    message: 'Inspect ${skin.label} In 3D',
                     child: Material(
                       color: Colors.transparent,
                       borderRadius: BorderRadius.circular(13),
@@ -508,7 +508,7 @@ class _PremiumSkinCard extends StatelessWidget {
                           if (owned)
                             Text(
                               upgradeLevel > 0
-                                  ? 'Owned · Lv$upgradeLevel'
+                                  ? 'Owned · LV $upgradeLevel'
                                   : 'Owned',
                               style: const TextStyle(
                                 color: Color(0xFF10B981),
@@ -605,7 +605,7 @@ class _PremiumSkinCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              '${resolved.coinMagnetScale.toStringAsFixed(2)}x Coin Magnet · ${resolved.gravityScale.toStringAsFixed(2)}x Glide · ${resolved.speedScale.toStringAsFixed(2)}x Speed${upgradeLevel > 0 ? ' · Up Lv$upgradeLevel/5' : ''}',
+              '${resolved.coinMagnetScale.toStringAsFixed(2)}x Coin Magnet · ${resolved.gravityScale.toStringAsFixed(2)}x Glide · ${resolved.speedScale.toStringAsFixed(2)}x Speed${upgradeLevel > 0 ? ' · Up LV $upgradeLevel/5' : ''}',
               style: const TextStyle(
                 color: Color(0xFF64748B),
                 fontSize: 10.5,
@@ -685,7 +685,7 @@ class _PremiumSkinCard extends StatelessWidget {
                             child: Text(
                               canAfford
                                   ? 'Unlock · ${skin.diamondPrice}'
-                                  : 'Need $deficit more ($diamonds/${skin.diamondPrice})',
+                                  : 'Need $deficit More ($diamonds/${skin.diamondPrice})',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -826,7 +826,7 @@ class _PremiumSkinCard extends StatelessWidget {
                             ),
                             child: isMaxUpgrade
                                 ? const Text(
-                                    'MAX Lv5',
+                                    'Max LV 5',
                                     style: TextStyle(
                                       color: Color(0xFF15803D),
                                       fontSize: 11.5,

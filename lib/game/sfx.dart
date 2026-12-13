@@ -358,6 +358,11 @@ class SoundController {
 
   void saveTotalPillars(int pillars) => writeWebTotalPillars(pillars);
 
+  int loadClaimedPillarMilestones() => readWebClaimedPillarMilestones() ?? 0;
+
+  void saveClaimedPillarMilestones(int milestones) =>
+      writeWebClaimedPillarMilestones(milestones);
+
   String? loadUnlockedMapsJson() => readWebUnlockedMaps();
 
   void saveUnlockedMapsJson(String json) => writeWebUnlockedMaps(json);

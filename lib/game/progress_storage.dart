@@ -16,6 +16,7 @@ class PlayerProgressSnapshot {
     required this.bestDistance,
     this.totalDistance = 0,
     required this.totalPillars,
+    this.claimedPillarMilestones = 0,
     required this.totalDiamondsCollected,
     required this.diamonds,
     required this.goldenCoins,
@@ -49,6 +50,7 @@ class PlayerProgressSnapshot {
   final int bestDistance;
   final int totalDistance;
   final int totalPillars;
+  final int claimedPillarMilestones;
   final int totalDiamondsCollected;
   final int diamonds;
   final int goldenCoins;
@@ -93,6 +95,7 @@ class PlayerProgressSnapshot {
       bestDistance: 0,
       totalDistance: 0,
       totalPillars: 0,
+      claimedPillarMilestones: 0,
       totalDiamondsCollected: 0,
       diamonds: 0,
       goldenCoins: 0,
@@ -123,6 +126,7 @@ class PlayerProgressSnapshot {
     int? bestDistance,
     int? totalDistance,
     int? totalPillars,
+    int? claimedPillarMilestones,
     int? totalDiamondsCollected,
     int? diamonds,
     int? goldenCoins,
@@ -154,6 +158,8 @@ class PlayerProgressSnapshot {
       bestDistance: bestDistance ?? this.bestDistance,
       totalDistance: totalDistance ?? this.totalDistance,
       totalPillars: totalPillars ?? this.totalPillars,
+      claimedPillarMilestones:
+          claimedPillarMilestones ?? this.claimedPillarMilestones,
       totalDiamondsCollected:
           totalDiamondsCollected ?? this.totalDiamondsCollected,
       diamonds: diamonds ?? this.diamonds,
@@ -189,6 +195,7 @@ class PlayerProgressSnapshot {
         'bestDistance': bestDistance,
         'totalDistance': totalDistance,
         'totalPillars': totalPillars,
+        'claimedPillarMilestones': claimedPillarMilestones,
         'totalDiamondsCollected': totalDiamondsCollected,
         'diamonds': diamonds,
         'goldenCoins': goldenCoins,
@@ -331,10 +338,11 @@ class PlayerProgressSnapshot {
       _clampNonNegInt(raw['totalDiamondsCollected'], diamonds),
     );
 
-    final int goldenCoins = math.max(
-      _clampNonNegInt(raw['goldenCoins'], 0),
-      _clampNonNegInt(raw['goldenHearts'], 0),
-    );
+    final int goldenCoins = raw.containsKey('goldenCoins')
+        ? _clampNonNegInt(raw['goldenCoins'], 0)
+        : _clampNonNegInt(raw['goldenHearts'], 0);
+    final int claimedPillarMilestones =
+        _clampNonNegInt(raw['claimedPillarMilestones'], 0);
     final int lifelinesToReachLevel =
         _clampNonNegInt(raw['lifelinesToReachLevel'], 0);
     final int totalLifelinesUsed = math.max(
@@ -389,6 +397,7 @@ class PlayerProgressSnapshot {
       bestDistance: bestDistance,
       totalDistance: totalDistance,
       totalPillars: totalPillars,
+      claimedPillarMilestones: claimedPillarMilestones,
       totalDiamondsCollected: totalDiamonds,
       diamonds: diamonds,
       goldenCoins: goldenCoins,
@@ -442,6 +451,7 @@ class ProgressStorageService {
     final int legacyDist = _sfx.loadBestDistance();
     final int legacyTotalDist = _sfx.loadTotalDistance();
     final int legacyPillars = _sfx.loadTotalPillars();
+    final int legacyClaimedMilestones = _sfx.loadClaimedPillarMilestones();
     final int legacyCurrLv = _sfx.loadCurrentLevel();
     final int legacyHighLv = _sfx.loadHighestLevel();
     final int legacyDiamonds = _sfx.loadDiamonds();
@@ -528,11 +538,17 @@ class ProgressStorageService {
           bestDistance: mergedBestDist,
           totalDistance: mergedTotalDist,
           totalPillars: mergedPillars,
+          claimedPillarMilestones: math.max(
+            snapshot.claimedPillarMilestones,
+            legacyClaimedMilestones,
+          ),
           totalDiamondsCollected: math.max(
             snapshot.totalDiamondsCollected,
             math.max(legacyTotalDiamonds, legacyDiamonds),
           ),
-          goldenCoins: math.max(snapshot.goldenCoins, legacyGoldenCoins),
+          goldenCoins: primaryMap.containsKey('goldenCoins')
+              ? snapshot.goldenCoins
+              : math.max(snapshot.goldenCoins, legacyGoldenCoins),
           unlockedMaps: <String>{
             ...legacyMaps,
             ...snapshot.unlockedMaps,
@@ -557,6 +573,7 @@ class ProgressStorageService {
         'bestDistance': legacyDist,
         'totalDistance': math.max(legacyDist, legacyTotalDist),
         'totalPillars': legacyPillars,
+        'claimedPillarMilestones': legacyClaimedMilestones,
         'diamonds': legacyDiamonds,
         'totalDiamondsCollected': math.max(legacyTotalDiamonds, legacyDiamonds),
         'goldenCoins': legacyGoldenCoins,
@@ -604,12 +621,15 @@ class ProgressStorageService {
     );
     final int totalPillars =
         math.max(next.totalPillars, prev?.totalPillars ?? 0);
+    final int claimedPillarMilestones = math.max(
+      next.claimedPillarMilestones,
+      prev?.claimedPillarMilestones ?? 0,
+    );
     final int totalDiamonds = math.max(
       next.totalDiamondsCollected,
       math.max(prev?.totalDiamondsCollected ?? 0, next.diamonds),
     );
-    final int goldenCoins =
-        math.max(next.goldenCoins, prev?.goldenCoins ?? 0);
+    final int goldenCoins = math.max(0, next.goldenCoins);
     final int totalLifelinesUsed = math.max(
       next.totalLifelinesUsed,
       prev?.totalLifelinesUsed ?? 0,
@@ -662,6 +682,7 @@ class ProgressStorageService {
       bestDistance: bestDist,
       totalDistance: totalDist,
       totalPillars: totalPillars,
+      claimedPillarMilestones: claimedPillarMilestones,
       totalDiamondsCollected: totalDiamonds,
       goldenCoins: goldenCoins,
       totalLifelinesUsed: totalLifelinesUsed,
@@ -702,6 +723,7 @@ class ProgressStorageService {
     _sfx.saveCurrentLevel(s.currentLevel);
     _sfx.saveHighestLevel(s.highestLevel);
     _sfx.saveTotalPillars(s.totalPillars);
+    _sfx.saveClaimedPillarMilestones(s.claimedPillarMilestones);
     _sfx.saveDiamonds(s.diamonds);
     _sfx.saveTotalDiamondsCollected(s.totalDiamondsCollected);
     _sfx.saveGoldenCoins(s.goldenCoins);

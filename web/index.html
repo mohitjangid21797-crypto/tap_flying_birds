@@ -592,10 +592,11 @@
       window.flappyGetGoldenCoins = function () {
         try {
           var vc = window.localStorage.getItem('flappy_golden_coins');
+          if (vc !== null) {
+            return Math.max(0, parseInt(vc, 10) || 0);
+          }
           var vh = window.localStorage.getItem('flappy_golden_hearts');
-          var nc = vc ? Math.max(0, parseInt(vc, 10) || 0) : 0;
-          var nh = vh ? Math.max(0, parseInt(vh, 10) || 0) : 0;
-          return Math.max(nc, nh);
+          return vh ? Math.max(0, parseInt(vh, 10) || 0) : 0;
         } catch (e) {
           return 0;
         }
@@ -660,6 +661,24 @@
           window.localStorage.setItem(
             'flappy_total_pillars',
             String(Math.max(0, Math.floor(pillars)))
+          );
+        } catch (e) {}
+      };
+
+      window.flappyGetClaimedPillarMilestones = function () {
+        try {
+          var v = window.localStorage.getItem('flappy_claimed_pillar_milestones');
+          return v ? Math.max(0, parseInt(v, 10) || 0) : 0;
+        } catch (e) {
+          return 0;
+        }
+      };
+
+      window.flappySetClaimedPillarMilestones = function (milestones) {
+        try {
+          window.localStorage.setItem(
+            'flappy_claimed_pillar_milestones',
+            String(Math.max(0, Math.floor(milestones)))
           );
         } catch (e) {}
       };

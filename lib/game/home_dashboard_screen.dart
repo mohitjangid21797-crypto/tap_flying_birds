@@ -24,6 +24,7 @@ class HomeDashboardView extends StatelessWidget {
     required this.totalPillars,
     this.totalLifelinesUsed = 0,
     this.lifelinesToReachLevel = 0,
+    this.claimedPillarMilestones = 0,
     required this.diamonds,
     required this.goldenCoins,
     required this.unlockedMaps,
@@ -46,6 +47,7 @@ class HomeDashboardView extends StatelessWidget {
     required this.onToggleMuted,
     required this.onSelectDifficulty,
     required this.onSelectGraphicsQuality,
+    this.onExchangeCoinsForDiamond,
   });
 
   final String playerName;
@@ -58,6 +60,7 @@ class HomeDashboardView extends StatelessWidget {
   final int totalPillars;
   final int totalLifelinesUsed;
   final int lifelinesToReachLevel;
+  final int claimedPillarMilestones;
   final int diamonds;
   final int goldenCoins;
   final List<String> unlockedMaps;
@@ -80,6 +83,7 @@ class HomeDashboardView extends StatelessWidget {
   final VoidCallback onToggleMuted;
   final ValueChanged<DifficultyLevel> onSelectDifficulty;
   final ValueChanged<GraphicsQuality> onSelectGraphicsQuality;
+  final Future<CoinExchangeResult> Function()? onExchangeCoinsForDiamond;
 
   @override
   Widget build(BuildContext context) {
@@ -134,10 +138,10 @@ class HomeDashboardView extends StatelessWidget {
     final int shownLifelines =
         playerLevel > 1 ? lifelinesToReachLevel : totalLifelinesUsed;
     final String lifelineCaption = playerLevel > 1
-        ? '$totalLifelinesUsed total used'
-        : 'Used toward LV 2';
+        ? '$totalLifelinesUsed Total Used'
+        : 'Used Toward LV 2';
     final Widget lifelineStatCell = _StatCell(
-      label: 'Lifelines to LV $playerLevel',
+      label: 'Lifelines To LV $playerLevel',
       value: '$shownLifelines',
       leading: const HeartIcon(size: 14, filled: true),
       subtitle: lifelineCaption,
@@ -276,7 +280,7 @@ class HomeDashboardView extends StatelessWidget {
                                         MainAxisAlignment.spaceBetween,
                                     children: [
                                       const Text(
-                                        'PLAYER PROFILE',
+                                        'Player Profile',
                                         style: TextStyle(
                                           color: Color(0xFF0284C7),
                                           fontSize: 11,
@@ -482,7 +486,7 @@ class HomeDashboardView extends StatelessWidget {
                                           runSpacing: 2,
                                           children: const [
                                             Text(
-                                              'GAME RESOURCES',
+                                              'Game Resources',
                                               style: TextStyle(
                                                 color: Color(0xFF0284C7),
                                                 fontSize: 11,
@@ -491,7 +495,7 @@ class HomeDashboardView extends StatelessWidget {
                                               ),
                                             ),
                                             Text(
-                                              'Diamonds unlock maps & birds · Golden Coins advance your Rank',
+                                              'Diamonds Unlock Maps & Birds · Golden Coins Advance Your Rank',
                                               style: TextStyle(
                                                 color: Color(0xFF64748B),
                                                 fontSize: 10.5,
@@ -583,6 +587,17 @@ class HomeDashboardView extends StatelessWidget {
                                             ),
                                           ],
                                         ),
+                                        const SizedBox(height: 10),
+                                        _CoinExchangeAndMilestoneCard(
+                                          goldenCoins: goldenCoins,
+                                          diamonds: diamonds,
+                                          totalPillars: totalPillars,
+                                          claimedPillarMilestones:
+                                              claimedPillarMilestones,
+                                          graphicsQuality: graphicsQuality,
+                                          onExchangeCoinsForDiamond:
+                                              onExchangeCoinsForDiamond,
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -670,7 +685,7 @@ class HomeDashboardView extends StatelessWidget {
                   controller.text.trim().replaceAll(RegExp(r'\s+'), ' ');
               if (trimmed.isEmpty) {
                 setLocalState(() {
-                  errorMessage = 'Username cannot be empty.';
+                  errorMessage = 'Username Cannot Be Empty.';
                 });
                 return;
               }
@@ -724,7 +739,7 @@ class HomeDashboardView extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'PLAYER PROFILE',
+                                  'Player Profile',
                                   style: TextStyle(
                                     color: Color(0xFF0284C7),
                                     fontSize: 10,
@@ -772,7 +787,7 @@ class HomeDashboardView extends StatelessWidget {
                           fontWeight: FontWeight.w800,
                         ),
                         decoration: InputDecoration(
-                          hintText: 'Enter player name',
+                          hintText: 'Enter Player Name',
                           errorText: errorMessage,
                           filled: true,
                           fillColor: const Color(0xFFF8FAFC),
@@ -1056,7 +1071,7 @@ class HomeDashboardView extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '$intoLevel/${spanLevel}p (${remainingPillars}p left)',
+                    '$intoLevel/${spanLevel}p (${remainingPillars}p Left)',
                     style: const TextStyle(
                       color: Color(0xFF475569),
                       fontSize: 10,
@@ -1161,7 +1176,7 @@ class HomeDashboardView extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Text(
-                      'CURRENT RANK',
+                      'Current Rank',
                       style: TextStyle(
                         color: Color(0xFF64748B),
                         fontSize: 10,
@@ -1221,7 +1236,7 @@ class HomeDashboardView extends StatelessWidget {
             children: [
               const Flexible(
                 child: Text(
-                  'ACHIEVEMENTS & RANK PROGRESSION',
+                  'Achievements & Rank Progression',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -1484,7 +1499,7 @@ class HomeDashboardView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
-            'SETTINGS',
+            'Settings',
             style: TextStyle(
               color: Color(0xFF0284C7),
               fontSize: 11,
@@ -1528,7 +1543,7 @@ class HomeDashboardView extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'Flaps, scores, purchases & milestones',
+                        'Flaps, Scores, Purchases & Milestones',
                         style: TextStyle(
                           color: Color(0xFF64748B),
                           fontSize: 10.5,
@@ -1582,7 +1597,7 @@ class HomeDashboardView extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'Ambient synth melody during flights',
+                        'Ambient Synth Melody During Flights',
                         style: TextStyle(
                           color: Color(0xFF64748B),
                           fontSize: 10.5,
@@ -1637,8 +1652,8 @@ class HomeDashboardView extends StatelessWidget {
                       ),
                       Text(
                         muted
-                            ? 'Global volume output (Muted)'
-                            : 'Global volume output (Active)',
+                            ? 'Global Volume Output (Muted)'
+                            : 'Global Volume Output (Active)',
                         style: const TextStyle(
                           color: Color(0xFF64748B),
                           fontSize: 10.5,
@@ -2147,6 +2162,537 @@ class _AnimatedHeroBirdPreviewState extends State<_AnimatedHeroBirdPreview>
           ),
         );
       },
+    );
+  }
+}
+
+class _CoinExchangeAndMilestoneCard extends StatefulWidget {
+  const _CoinExchangeAndMilestoneCard({
+    required this.goldenCoins,
+    required this.diamonds,
+    required this.totalPillars,
+    required this.claimedPillarMilestones,
+    required this.graphicsQuality,
+    this.onExchangeCoinsForDiamond,
+  });
+
+  final int goldenCoins;
+  final int diamonds;
+  final int totalPillars;
+  final int claimedPillarMilestones;
+  final GraphicsQuality graphicsQuality;
+  final Future<CoinExchangeResult> Function()? onExchangeCoinsForDiamond;
+
+  @override
+  State<_CoinExchangeAndMilestoneCard> createState() =>
+      _CoinExchangeAndMilestoneCardState();
+}
+
+class _CoinExchangeAndMilestoneCardState
+    extends State<_CoinExchangeAndMilestoneCard> {
+  bool _isExchanging = false;
+  String? _statusMessage;
+  bool _statusIsError = false;
+
+  Future<void> _handleExchangeTap() async {
+    if (_isExchanging) return;
+
+    if (widget.goldenCoins < CoinProgression.coinExchangeCost) {
+      final int deficit = CoinProgression.coinExchangeCost - widget.goldenCoins;
+      setState(() {
+        _statusMessage =
+            'Need $deficit More Gold Coins To Exchange For 1 Diamond (${widget.goldenCoins}/${CoinProgression.coinExchangeCost}).';
+        _statusIsError = true;
+      });
+      return;
+    }
+
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      barrierColor: GameColors.brandNavy.withValues(alpha: 0.45),
+      builder: (BuildContext dialogContext) {
+        final int afterCoins =
+            math.max(0, widget.goldenCoins - CoinProgression.coinExchangeCost);
+        final int afterDiamonds =
+            widget.diamonds + CoinProgression.coinExchangeRewardDiamonds;
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          child: StaggeredEntrance3D(
+            durationMs: 200,
+            beginScale: 0.92,
+            child: DimensionalCard3D(
+              maxWidth: 360,
+              borderRadius: 22,
+              padding: const EdgeInsets.all(20),
+              graphicsQuality: widget.graphicsQuality,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Currency Exchange',
+                    style: TextStyle(
+                      color: Color(0xFF0284C7),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.0,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Exchange Gold Coins',
+                    style: TextStyle(
+                      color: GameColors.brandNavy,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  const Text(
+                    '100 Gold Coins = 1 Diamond',
+                    style: TextStyle(
+                      color: Color(0xFF64748B),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: <Color>[Color(0xFFFFFBEB), Color(0xFFF0F9FF)],
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: const Color(0xFFF59E0B).withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Cost',
+                              style: TextStyle(
+                                color: Color(0xFF92400E),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: const [
+                                Text(
+                                  '100 Gold Coins',
+                                  style: TextStyle(
+                                    color: Color(0xFFB45309),
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                SizedBox(width: 4),
+                                CoinIcon(size: 14),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Reward',
+                              style: TextStyle(
+                                color: Color(0xFF0369A1),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: const [
+                                Text(
+                                  '+1 Diamond',
+                                  style: TextStyle(
+                                    color: Color(0xFF0284C7),
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                SizedBox(width: 4),
+                                DiamondIcon(size: 14),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'New Balances',
+                              style: TextStyle(
+                                color: Color(0xFF475569),
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              '$afterCoins Coins · $afterDiamonds Diamonds',
+                              style: const TextStyle(
+                                color: GameColors.brandNavy,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: PressDepth3D(
+                          child: Material(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(12),
+                            child: InkWell(
+                              onTap: () =>
+                                  Navigator.of(dialogContext).pop(false),
+                              borderRadius: BorderRadius.circular(12),
+                              child: Container(
+                                height: 44,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF1F5F9),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: GameColors.panelBorder
+                                        .withValues(alpha: 0.14),
+                                  ),
+                                  boxShadow: const <BoxShadow>[
+                                    BoxShadow(
+                                      color: Color(0xFFCBD5E1),
+                                      offset: Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: const Text(
+                                  'Cancel',
+                                  style: TextStyle(
+                                    color: GameColors.brandNavy,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: PressDepth3D(
+                          child: Material(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(12),
+                            child: InkWell(
+                              onTap: () =>
+                                  Navigator.of(dialogContext).pop(true),
+                              borderRadius: BorderRadius.circular(12),
+                              child: Container(
+                                height: 44,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: <Color>[
+                                      Color(0xFF38BDF8),
+                                      Color(0xFF0284C7),
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                  boxShadow: const <BoxShadow>[
+                                    BoxShadow(
+                                      color: Color(0xFF0369A1),
+                                      offset: Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: const Text(
+                                  'Confirm Exchange',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted || _isExchanging) return;
+    if (widget.onExchangeCoinsForDiamond == null) return;
+
+    setState(() => _isExchanging = true);
+    try {
+      final CoinExchangeResult res = await widget.onExchangeCoinsForDiamond!();
+      if (!mounted) return;
+      if (res.ok) {
+        setState(() {
+          _statusMessage =
+              'Exchanged 100 Gold Coins For 1 Diamond! Balance: ${res.diamonds} Diamonds.';
+          _statusIsError = false;
+        });
+      } else {
+        setState(() {
+          _statusMessage =
+              'Need ${res.deficit} More Gold Coins To Exchange For 1 Diamond (${res.goldenCoins}/${CoinProgression.coinExchangeCost}).';
+          _statusIsError = true;
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isExchanging = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool canExchange =
+        widget.goldenCoins >= CoinProgression.coinExchangeCost && !_isExchanging;
+    final int nextMilestoneTarget = CoinProgression.nextPillarMilestoneTarget(
+      widget.claimedPillarMilestones,
+    );
+    final int prevMilestoneBase = math.max(
+      0,
+      nextMilestoneTarget - CoinProgression.pillarsPerMilestoneDiamond,
+    );
+    final int intoMilestone =
+        (widget.totalPillars - prevMilestoneBase).clamp(
+      0,
+      CoinProgression.pillarsPerMilestoneDiamond,
+    );
+    final int pillarsRemaining =
+        math.max(0, nextMilestoneTarget - widget.totalPillars);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(11),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: <Color>[Color(0xFFFFFBEB), Color(0xFFF0F9FF)],
+            ),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: const Color(0xFF38BDF8).withValues(alpha: 0.45),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const CoinIcon(size: 16),
+                  const SizedBox(width: 5),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 14,
+                    color: GameColors.brandNavy,
+                  ),
+                  const SizedBox(width: 5),
+                  const DiamondIcon(size: 16),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Exchange Coins For Diamonds',
+                          style: TextStyle(
+                            color: GameColors.brandNavy,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        Text(
+                          '100 Gold Coins = 1 Diamond',
+                          style: TextStyle(
+                            color: Color(0xFF0369A1),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  PressDepth3D(
+                    enabled: !_isExchanging,
+                    child: Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(10),
+                      child: InkWell(
+                        onTap: _isExchanging ? null : _handleExchangeTap,
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 38),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: canExchange
+                                ? const LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: <Color>[
+                                      Color(0xFF38BDF8),
+                                      Color(0xFF0284C7),
+                                    ],
+                                  )
+                                : const LinearGradient(
+                                    colors: <Color>[
+                                      Color(0xFFF8FAFC),
+                                      Color(0xFFE2E8F0),
+                                    ],
+                                  ),
+                            borderRadius: BorderRadius.circular(10),
+                            boxShadow: <BoxShadow>[
+                              BoxShadow(
+                                color: canExchange
+                                    ? const Color(0xFF0369A1)
+                                    : const Color(0xFFCBD5E1),
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Text(
+                            _isExchanging ? 'Exchanging...' : 'Exchange',
+                            style: TextStyle(
+                              color: canExchange
+                                  ? Colors.white
+                                  : const Color(0xFF475569),
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.85),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: GameColors.panelBorder.withValues(alpha: 0.1),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Next 200-Pillar Diamond Bonus',
+                          style: TextStyle(
+                            color: GameColors.brandNavy,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          '$intoMilestone/200 ($pillarsRemaining Left)',
+                          style: const TextStyle(
+                            color: Color(0xFF0369A1),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(5),
+                      child: LinearProgressIndicator(
+                        value: (intoMilestone /
+                                CoinProgression.pillarsPerMilestoneDiamond)
+                            .clamp(0.0, 1.0),
+                        minHeight: 5,
+                        backgroundColor: const Color(0xFFE2E8F0),
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          Color(0xFF0284C7),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (_statusMessage != null) ...[
+                const SizedBox(height: 7),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _statusIsError
+                        ? const Color(0xFFFEF3C7)
+                        : const Color(0xFFDCFCE7),
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(
+                      color: _statusIsError
+                          ? const Color(0xFFF59E0B)
+                          : const Color(0xFF22C55E),
+                    ),
+                  ),
+                  child: Text(
+                    _statusMessage!,
+                    style: TextStyle(
+                      color: _statusIsError
+                          ? const Color(0xFF92400E)
+                          : const Color(0xFF166534),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

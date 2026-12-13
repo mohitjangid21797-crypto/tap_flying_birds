@@ -170,6 +170,12 @@ external int? _jsGetTotalPillars();
 @JS('flappySetTotalPillars')
 external void _jsSetTotalPillars(int pillars);
 
+@JS('flappyGetClaimedPillarMilestones')
+external int? _jsGetClaimedPillarMilestones();
+
+@JS('flappySetClaimedPillarMilestones')
+external void _jsSetClaimedPillarMilestones(int milestones);
+
 @JS('flappyGetUnlockedMaps')
 external String? _jsGetUnlockedMaps();
 
@@ -579,6 +585,20 @@ int? readWebTotalPillars() {
 void writeWebTotalPillars(int pillars) {
   try {
     _jsSetTotalPillars(pillars);
+  } catch (_) {}
+}
+
+int? readWebClaimedPillarMilestones() {
+  try {
+    return _jsGetClaimedPillarMilestones();
+  } catch (_) {
+    return null;
+  }
+}
+
+void writeWebClaimedPillarMilestones(int milestones) {
+  try {
+    _jsSetClaimedPillarMilestones(milestones);
   } catch (_) {}
 }
 
