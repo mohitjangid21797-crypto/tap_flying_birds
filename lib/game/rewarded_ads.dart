@@ -5,7 +5,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 class RewardedAds extends ChangeNotifier {
   static const _testUnitId =
-      'ca-app-pub-3940256099942544/5224354917';
+      'ca-app-pub-9835196661871352/1200032334';
 
   static const _productionUnitId =
       String.fromEnvironment('ADMOB_REWARDED_ID');
