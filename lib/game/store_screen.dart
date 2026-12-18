@@ -293,85 +293,31 @@ class _StoreScreenState extends State<StoreScreen>
                   Row(
                     children: [
                       Expanded(
-                        child: PressDepth3D(
-                          child: Material(
-                            color: Colors.transparent,
-                            borderRadius: BorderRadius.circular(12),
-                            child: InkWell(
-                              onTap: () =>
-                                  Navigator.of(dialogContext).pop(false),
-                              borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                height: 44,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF1F5F9),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: GameColors.panelBorder
-                                        .withValues(alpha: 0.14),
-                                  ),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Color(0xFFCBD5E1),
-                                      offset: Offset(0, 3),
-                                    ),
-                                  ],
-                                ),
-                                child: const Text(
-                                  'Cancel',
-                                  style: TextStyle(
-                                    color: GameColors.brandNavy,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
+                        child: TactileButton3D(
+                          label: 'Cancel',
+                          topColor: Colors.white,
+                          color: const Color(0xFFF1F5F9),
+                          shadowColor: const Color(0xFFCBD5E1),
+                          textColor: GameColors.brandNavy,
+                          height: 44,
+                          fontSize: 13,
+                          onPressed: () =>
+                              Navigator.of(dialogContext).pop(false),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: PressDepth3D(
-                          child: Material(
-                            color: Colors.transparent,
-                            borderRadius: BorderRadius.circular(12),
-                            child: InkWell(
-                              onTap: () =>
-                                  Navigator.of(dialogContext).pop(true),
-                              borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                height: 44,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Color(0xFF38BDF8),
-                                      Color(0xFF0284C7),
-                                    ],
-                                  ),
-                                  borderRadius: BorderRadius.circular(12),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Color(0xFF0369A1),
-                                      offset: Offset(0, 3),
-                                    ),
-                                  ],
-                                ),
-                                child: Text(
-                                  confirmLabel,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
+                        child: TactileButton3D(
+                          label: confirmLabel,
+                          topColor: const Color(0xFF38BDF8),
+                          color: const Color(0xFF0284C7),
+                          shadowColor: const Color(0xFF0369A1),
+                          height: 44,
+                          fontSize: 13,
+                          enableSheen:
+                              widget.graphicsQuality != GraphicsQuality.low,
+                          onPressed: () =>
+                              Navigator.of(dialogContext).pop(true),
                         ),
                       ),
                     ],
@@ -785,85 +731,31 @@ class _StoreScreenState extends State<StoreScreen>
                   Row(
                     children: [
                       Expanded(
-                        child: PressDepth3D(
-                          child: Material(
-                            color: Colors.transparent,
-                            borderRadius: BorderRadius.circular(12),
-                            child: InkWell(
-                              onTap: () =>
-                                  Navigator.of(dialogContext).pop(false),
-                              borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                height: 44,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF1F5F9),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: GameColors.panelBorder
-                                        .withValues(alpha: 0.14),
-                                  ),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Color(0xFFCBD5E1),
-                                      offset: Offset(0, 3),
-                                    ),
-                                  ],
-                                ),
-                                child: const Text(
-                                  'Cancel',
-                                  style: TextStyle(
-                                    color: GameColors.brandNavy,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
+                        child: TactileButton3D(
+                          label: 'Cancel',
+                          topColor: Colors.white,
+                          color: const Color(0xFFF1F5F9),
+                          shadowColor: const Color(0xFFCBD5E1),
+                          textColor: GameColors.brandNavy,
+                          height: 44,
+                          fontSize: 13,
+                          onPressed: () =>
+                              Navigator.of(dialogContext).pop(false),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: PressDepth3D(
-                          child: Material(
-                            color: Colors.transparent,
-                            borderRadius: BorderRadius.circular(12),
-                            child: InkWell(
-                              onTap: () =>
-                                  Navigator.of(dialogContext).pop(true),
-                              borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                height: 44,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Color(0xFF38BDF8),
-                                      Color(0xFF0284C7),
-                                    ],
-                                  ),
-                                  borderRadius: BorderRadius.circular(12),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Color(0xFF0369A1),
-                                      offset: Offset(0, 3),
-                                    ),
-                                  ],
-                                ),
-                                child: const Text(
-                                  'Confirm Exchange',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
+                        child: TactileButton3D(
+                          label: 'Confirm Exchange',
+                          topColor: const Color(0xFF38BDF8),
+                          color: const Color(0xFF0284C7),
+                          shadowColor: const Color(0xFF0369A1),
+                          height: 44,
+                          fontSize: 13,
+                          enableSheen:
+                              widget.graphicsQuality != GraphicsQuality.low,
+                          onPressed: () =>
+                              Navigator.of(dialogContext).pop(true),
                         ),
                       ),
                     ],
@@ -1777,7 +1669,9 @@ class _StoreScreenState extends State<StoreScreen>
         final int crossAxisCount = constraints.maxWidth >= 760
             ? 3
             : (constraints.maxWidth >= 460 ? 2 : 1);
-        final double aspectRatio = crossAxisCount == 1 ? 1.32 : 0.82;
+        final double aspectRatio = crossAxisCount == 1
+            ? 1.24
+            : (constraints.maxWidth < 580 ? 0.74 : 0.82);
         return GridView.builder(
           padding: const EdgeInsets.all(14),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -3742,18 +3636,22 @@ class _BirdInspect3DDialogState extends State<_BirdInspect3DDialog>
                                 MediaQuery.disableAnimationsOf(context);
                             final double floatY =
                                 animOff ? 0.0 : math.sin(t * 2.0) * 4.5;
+                            final double idleYaw =
+                                animOff ? 0.0 : math.sin(t) * 0.16;
+                            final double idlePitch =
+                                animOff ? 0.0 : math.cos(t) * 0.05;
                             return Transform.translate(
                               offset: Offset(0, floatY),
                               child: CustomPaint(
                                 painter: BirdPreviewPainter(
                                   skin: bird,
                                   premiumSkin: prem,
-                                  scale: 1.52,
+                                  scale: 1.54,
                                   wingPhase: animOff ? 0.6 : t * 3.0 + 0.6,
                                   elapsedTime:
                                       animOff ? 1.0 : _controller.value * 6.0,
-                                  yaw3d: _yaw3d,
-                                  pitch3d: _pitch3d,
+                                  yaw3d: _yaw3d + idleYaw,
+                                  pitch3d: _pitch3d + idlePitch,
                                 ),
                               ),
                             );
@@ -3875,201 +3773,82 @@ class _BirdInspect3DDialogState extends State<_BirdInspect3DDialog>
                 ),
                 const SizedBox(height: 14),
                 if (!unlocked)
-                  PressDepth3D(
-                    child: Material(
-                      color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(14),
-                      child: InkWell(
-                        onTap: widget.onUnlock,
-                        borderRadius: BorderRadius.circular(14),
-                        child: Container(
-                          height: 46,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            gradient: canAfford
-                                ? const LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Color(0xFF38BDF8),
-                                      Color(0xFF0284C7),
-                                    ],
-                                  )
-                                : const LinearGradient(
-                                    colors: [
-                                      Color(0xFFF8FAFC),
-                                      Color(0xFFF1F5F9),
-                                    ],
-                                  ),
-                            borderRadius: BorderRadius.circular(14),
-                            boxShadow: [
-                              BoxShadow(
-                                color: canAfford
-                                    ? const Color(0xFF0369A1)
-                                    : const Color(0xFFCBD5E1),
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                canAfford
-                                    ? 'Unlock · $price'
-                                    : 'Need $deficit More (${widget.diamonds}/$price)',
-                                style: TextStyle(
-                                  color: canAfford
-                                      ? Colors.white
-                                      : const Color(0xFF64748B),
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                              const SizedBox(width: 5),
-                              const DiamondIcon(size: 13),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
+                  TactileButton3D(
+                    label: canAfford
+                        ? 'Unlock · $price'
+                        : 'Need $deficit More (${widget.diamonds}/$price)',
+                    topColor: canAfford
+                        ? const Color(0xFF38BDF8)
+                        : const Color(0xFFF8FAFC),
+                    color: canAfford
+                        ? const Color(0xFF0284C7)
+                        : const Color(0xFFF1F5F9),
+                    shadowColor: canAfford
+                        ? const Color(0xFF0369A1)
+                        : const Color(0xFFCBD5E1),
+                    textColor: canAfford ? Colors.white : const Color(0xFF64748B),
+                    trailing: const DiamondIcon(size: 13),
+                    height: 46,
+                    fontSize: 13,
+                    enableSheen: canAfford,
+                    onPressed: widget.onUnlock,
                   )
                 else
                   Row(
                     children: [
                       Expanded(
-                        child: PressDepth3D(
-                          child: Material(
-                            color: Colors.transparent,
-                            borderRadius: BorderRadius.circular(14),
-                            child: InkWell(
-                              onTap: widget.onEquip,
-                              borderRadius: BorderRadius.circular(14),
-                              child: Container(
-                                height: 46,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  gradient: widget.isEquipped
-                                      ? const LinearGradient(
-                                          begin: Alignment.topCenter,
-                                          end: Alignment.bottomCenter,
-                                          colors: [
-                                            Color(0xFF1E3A8A),
-                                            GameColors.brandNavy,
-                                          ],
-                                        )
-                                      : const LinearGradient(
-                                          begin: Alignment.topCenter,
-                                          end: Alignment.bottomCenter,
-                                          colors: [
-                                            Color(0xFF38BDF8),
-                                            GameColors.accentSky,
-                                          ],
-                                        ),
-                                  borderRadius: BorderRadius.circular(14),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: widget.isEquipped
-                                          ? const Color(0xFF0A1628)
-                                          : GameColors.accentSkyDark,
-                                      offset: const Offset(0, 3),
-                                    ),
-                                  ],
-                                ),
-                                child: Text(
-                                  widget.isEquipped
-                                      ? 'Equipped · Fly'
-                                      : 'Equip Bird',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
+                        child: TactileButton3D(
+                          label: widget.isEquipped
+                              ? 'Equipped · Fly'
+                              : 'Equip Bird',
+                          topColor: widget.isEquipped
+                              ? const Color(0xFF1E3A8A)
+                              : const Color(0xFF38BDF8),
+                          color: widget.isEquipped
+                              ? GameColors.brandNavy
+                              : GameColors.accentSky,
+                          shadowColor: widget.isEquipped
+                              ? const Color(0xFF0A1628)
+                              : GameColors.accentSkyDark,
+                          height: 46,
+                          fontSize: 13,
+                          enableSheen: !widget.isEquipped,
+                          onPressed: widget.onEquip,
                         ),
                       ),
                       const SizedBox(width: 8),
-                      PressDepth3D(
+                      TactileButton3D(
+                        label: isMaxUpgrade
+                            ? 'Max LV 5'
+                            : 'Up +1 · $upgradeCost',
+                        topColor: isMaxUpgrade
+                            ? const Color(0xFFECFDF5)
+                            : (canUpgrade
+                                ? const Color(0xFF38BDF8)
+                                : const Color(0xFFF8FAFC)),
+                        color: isMaxUpgrade
+                            ? const Color(0xFFD1FAE5)
+                            : (canUpgrade
+                                ? const Color(0xFF0284C7)
+                                : const Color(0xFFF1F5F9)),
+                        shadowColor: isMaxUpgrade
+                            ? const Color(0xFF10B981)
+                            : (canUpgrade
+                                ? const Color(0xFF0369A1)
+                                : const Color(0xFFCBD5E1)),
+                        textColor: isMaxUpgrade
+                            ? const Color(0xFF15803D)
+                            : (canUpgrade
+                                ? Colors.white
+                                : const Color(0xFF64748B)),
+                        trailing: isMaxUpgrade
+                            ? null
+                            : const DiamondIcon(size: 12),
+                        height: 46,
+                        fontSize: 12,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
                         enabled: !isMaxUpgrade,
-                        child: Material(
-                          color: Colors.transparent,
-                          borderRadius: BorderRadius.circular(14),
-                          child: InkWell(
-                            onTap: isMaxUpgrade ? null : widget.onUpgrade,
-                            borderRadius: BorderRadius.circular(14),
-                            child: Container(
-                              height: 46,
-                              alignment: Alignment.center,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                              ),
-                              decoration: BoxDecoration(
-                                gradient: isMaxUpgrade
-                                    ? const LinearGradient(
-                                        colors: [
-                                          Color(0xFFECFDF5),
-                                          Color(0xFFD1FAE5),
-                                        ],
-                                      )
-                                    : (canUpgrade
-                                        ? const LinearGradient(
-                                            begin: Alignment.topCenter,
-                                            end: Alignment.bottomCenter,
-                                            colors: [
-                                              Color(0xFF38BDF8),
-                                              Color(0xFF0284C7),
-                                            ],
-                                          )
-                                        : const LinearGradient(
-                                            colors: [
-                                              Color(0xFFF8FAFC),
-                                              Color(0xFFF1F5F9),
-                                            ],
-                                          )),
-                                borderRadius: BorderRadius.circular(14),
-                                boxShadow: isMaxUpgrade
-                                    ? null
-                                    : [
-                                        BoxShadow(
-                                          color: canUpgrade
-                                              ? const Color(0xFF0369A1)
-                                              : const Color(0xFFCBD5E1),
-                                          offset: const Offset(0, 3),
-                                        ),
-                                      ],
-                              ),
-                              child: isMaxUpgrade
-                                  ? const Text(
-                                      'Max LV 5',
-                                      style: TextStyle(
-                                        color: Color(0xFF15803D),
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                    )
-                                  : Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          'Up +1 · $upgradeCost',
-                                          style: TextStyle(
-                                            color: canUpgrade
-                                                ? Colors.white
-                                                : const Color(0xFF64748B),
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w900,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 4),
-                                        const DiamondIcon(size: 12),
-                                      ],
-                                    ),
-                            ),
-                          ),
-                        ),
+                        onPressed: isMaxUpgrade ? null : widget.onUpgrade,
                       ),
                     ],
                   ),

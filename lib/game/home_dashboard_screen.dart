@@ -822,48 +822,28 @@ class HomeDashboardView extends StatelessWidget {
                       Row(
                         children: [
                           Expanded(
-                            child: TextButton(
+                            child: TactileButton3D(
+                              label: 'Cancel',
+                              topColor: Colors.white,
+                              color: const Color(0xFFF1F5F9),
+                              shadowColor: const Color(0xFFCBD5E1),
+                              textColor: GameColors.brandNavy,
+                              height: 44,
+                              fontSize: 13.5,
                               onPressed: () =>
                                   Navigator.of(dialogContext).pop(),
-                              style: TextButton.styleFrom(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 12),
-                                backgroundColor: const Color(0xFFF1F5F9),
-                                foregroundColor: GameColors.brandNavy,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              child: const Text(
-                                'Cancel',
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
                             ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: ElevatedButton(
+                            child: TactileButton3D(
+                              label: 'Save',
+                              topColor: const Color(0xFF38BDF8),
+                              color: const Color(0xFF0284C7),
+                              shadowColor: const Color(0xFF0369A1),
+                              height: 44,
+                              fontSize: 13.5,
                               onPressed: trySave,
-                              style: ElevatedButton.styleFrom(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 12),
-                                backgroundColor: const Color(0xFF0284C7),
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              child: const Text(
-                                'Save',
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
                             ),
                           ),
                         ],
@@ -898,60 +878,69 @@ class HomeDashboardView extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Container(
-          width: 68,
-          height: 68,
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: const Alignment(0, -0.15),
-              radius: 0.95,
-              colors: isHomeMatch
-                  ? const <Color>[Color(0xFFDCFCE7), Color(0xFFF0FDF4)]
-                  : const <Color>[Color(0xFFE0F2FE), Color(0xFFF0F9FF)],
-            ),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: isHomeMatch
-                  ? const Color(0xFF22C55E).withValues(alpha: 0.65)
-                  : const Color(0xFF38BDF8).withValues(alpha: 0.55),
-              width: 1.5,
-            ),
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: isHomeMatch
-                    ? const Color(0x2E16A34A)
-                    : const Color(0x280284C7),
-                offset: const Offset(0, 3),
-              ),
-              BoxShadow(
-                color: isHomeMatch
-                    ? const Color(0x2016A34A)
-                    : const Color(0x1E0284C7),
-                blurRadius: 12,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          padding: const EdgeInsets.all(6),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Positioned(
-                bottom: 2,
-                child: Container(
-                  width: 34,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: const Color(0x240F2744),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
+        InteractiveTilt3D(
+          enabled: graphicsQuality != GraphicsQuality.low,
+          child: FloatingPerspective3D(
+            enabled: graphicsQuality != GraphicsQuality.low,
+            floatAmplitude: 2.5,
+            tiltAmplitudeY: 0.06,
+            tiltAmplitudeX: 0.03,
+            child: Container(
+              width: 68,
+              height: 68,
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0, -0.15),
+                  radius: 0.95,
+                  colors: isHomeMatch
+                      ? const <Color>[Color(0xFFDCFCE7), Color(0xFFF0FDF4)]
+                      : const <Color>[Color(0xFFE0F2FE), Color(0xFFF0F9FF)],
                 ),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: isHomeMatch
+                      ? const Color(0xFF22C55E).withValues(alpha: 0.65)
+                      : const Color(0xFF38BDF8).withValues(alpha: 0.55),
+                  width: 1.5,
+                ),
+                boxShadow: <BoxShadow>[
+                  BoxShadow(
+                    color: isHomeMatch
+                        ? const Color(0x2E16A34A)
+                        : const Color(0x280284C7),
+                    offset: const Offset(0, 3),
+                  ),
+                  BoxShadow(
+                    color: isHomeMatch
+                        ? const Color(0x2016A34A)
+                        : const Color(0x1E0284C7),
+                    blurRadius: 12,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
               ),
-              _AnimatedHeroBirdPreview(
-                skin: selectedBird,
-                premiumSkin: selectedPremiumSkin,
+              padding: const EdgeInsets.all(6),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    bottom: 2,
+                    child: Container(
+                      width: 34,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: const Color(0x240F2744),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  _AnimatedHeroBirdPreview(
+                    skin: selectedBird,
+                    premiumSkin: selectedPremiumSkin,
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
         const SizedBox(width: 12),
@@ -1530,6 +1519,20 @@ class HomeDashboardView extends StatelessWidget {
             ),
             child: Row(
               children: [
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE0F2FE),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(
+                    Icons.graphic_eq_rounded,
+                    size: 17,
+                    color: Color(0xFF0284C7),
+                  ),
+                ),
+                const SizedBox(width: 9),
                 const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1584,6 +1587,20 @@ class HomeDashboardView extends StatelessWidget {
             ),
             child: Row(
               children: [
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE0F2FE),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(
+                    Icons.music_note_rounded,
+                    size: 17,
+                    color: Color(0xFF0284C7),
+                  ),
+                ),
+                const SizedBox(width: 9),
                 const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1638,6 +1655,24 @@ class HomeDashboardView extends StatelessWidget {
             ),
             child: Row(
               children: [
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: muted
+                        ? const Color(0xFFFEE2E2)
+                        : const Color(0xFFDCFCE7),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(
+                    muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                    size: 17,
+                    color: muted
+                        ? const Color(0xFFDC2626)
+                        : const Color(0xFF16A34A),
+                  ),
+                ),
+                const SizedBox(width: 9),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -2359,85 +2394,29 @@ class _CoinExchangeAndMilestoneCardState
                   Row(
                     children: [
                       Expanded(
-                        child: PressDepth3D(
-                          child: Material(
-                            color: Colors.transparent,
-                            borderRadius: BorderRadius.circular(12),
-                            child: InkWell(
-                              onTap: () =>
-                                  Navigator.of(dialogContext).pop(false),
-                              borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                height: 44,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF1F5F9),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: GameColors.panelBorder
-                                        .withValues(alpha: 0.14),
-                                  ),
-                                  boxShadow: const <BoxShadow>[
-                                    BoxShadow(
-                                      color: Color(0xFFCBD5E1),
-                                      offset: Offset(0, 3),
-                                    ),
-                                  ],
-                                ),
-                                child: const Text(
-                                  'Cancel',
-                                  style: TextStyle(
-                                    color: GameColors.brandNavy,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
+                        child: TactileButton3D(
+                          label: 'Cancel',
+                          topColor: Colors.white,
+                          color: const Color(0xFFF1F5F9),
+                          shadowColor: const Color(0xFFCBD5E1),
+                          textColor: GameColors.brandNavy,
+                          height: 44,
+                          fontSize: 13,
+                          onPressed: () =>
+                              Navigator.of(dialogContext).pop(false),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: PressDepth3D(
-                          child: Material(
-                            color: Colors.transparent,
-                            borderRadius: BorderRadius.circular(12),
-                            child: InkWell(
-                              onTap: () =>
-                                  Navigator.of(dialogContext).pop(true),
-                              borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                height: 44,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: <Color>[
-                                      Color(0xFF38BDF8),
-                                      Color(0xFF0284C7),
-                                    ],
-                                  ),
-                                  borderRadius: BorderRadius.circular(12),
-                                  boxShadow: const <BoxShadow>[
-                                    BoxShadow(
-                                      color: Color(0xFF0369A1),
-                                      offset: Offset(0, 3),
-                                    ),
-                                  ],
-                                ),
-                                child: const Text(
-                                  'Confirm Exchange',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
+                        child: TactileButton3D(
+                          label: 'Confirm Exchange',
+                          topColor: const Color(0xFF38BDF8),
+                          color: const Color(0xFF0284C7),
+                          shadowColor: const Color(0xFF0369A1),
+                          height: 44,
+                          fontSize: 13,
+                          onPressed: () =>
+                              Navigator.of(dialogContext).pop(true),
                         ),
                       ),
                     ],
@@ -2551,59 +2530,28 @@ class _CoinExchangeAndMilestoneCardState
                     ),
                   ),
                   const SizedBox(width: 8),
-                  PressDepth3D(
+                  TactileButton3D(
+                    label: _isExchanging ? 'Exchanging...' : 'Exchange',
+                    topColor: canExchange
+                        ? const Color(0xFF38BDF8)
+                        : const Color(0xFFF8FAFC),
+                    color: canExchange
+                        ? const Color(0xFF0284C7)
+                        : const Color(0xFFE2E8F0),
+                    shadowColor: canExchange
+                        ? const Color(0xFF0369A1)
+                        : const Color(0xFFCBD5E1),
+                    textColor:
+                        canExchange ? Colors.white : const Color(0xFF475569),
+                    height: 38,
+                    borderRadius: 10,
+                    fontSize: 11.5,
+                    depth: 2.5,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    enableSheen: canExchange &&
+                        widget.graphicsQuality != GraphicsQuality.low,
                     enabled: !_isExchanging,
-                    child: Material(
-                      color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(10),
-                      child: InkWell(
-                        onTap: _isExchanging ? null : _handleExchangeTap,
-                        borderRadius: BorderRadius.circular(10),
-                        child: Container(
-                          constraints: const BoxConstraints(minHeight: 38),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: canExchange
-                                ? const LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: <Color>[
-                                      Color(0xFF38BDF8),
-                                      Color(0xFF0284C7),
-                                    ],
-                                  )
-                                : const LinearGradient(
-                                    colors: <Color>[
-                                      Color(0xFFF8FAFC),
-                                      Color(0xFFE2E8F0),
-                                    ],
-                                  ),
-                            borderRadius: BorderRadius.circular(10),
-                            boxShadow: <BoxShadow>[
-                              BoxShadow(
-                                color: canExchange
-                                    ? const Color(0xFF0369A1)
-                                    : const Color(0xFFCBD5E1),
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Text(
-                            _isExchanging ? 'Exchanging...' : 'Exchange',
-                            style: TextStyle(
-                              color: canExchange
-                                  ? Colors.white
-                                  : const Color(0xFF475569),
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                    onPressed: _isExchanging ? null : _handleExchangeTap,
                   ),
                 ],
               ),

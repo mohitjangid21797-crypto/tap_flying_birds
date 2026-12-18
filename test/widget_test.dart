@@ -554,27 +554,27 @@ void main() {
     await tester.pump();
 
     // 1. Splash screen
-    expect(find.text('TAP FLYING BIRD'), findsOneWidget);
+    expect(find.text('Tap Flying Bird'), findsOneWidget);
     expect(find.textContaining('%'), findsOneWidget);
-    expect(find.text('PLAY'), findsNothing);
+    expect(find.text('Play'), findsNothing);
 
     // 2. Main Screen
     for (int i = 0; i < 24; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
-    expect(find.text('TAP FLYING BIRD'), findsWidgets);
-    expect(find.text('RANK'), findsOneWidget);
+    expect(find.text('Tap Flying Bird'), findsWidgets);
+    expect(find.text('Rank'), findsOneWidget);
     expect(find.text('Bronze'), findsOneWidget);
     expect(find.text('LV 1'), findsOneWidget);
-    expect(find.text('COINS'), findsOneWidget);
-    expect(find.text('DIAMONDS'), findsOneWidget);
+    expect(find.text('Coins'), findsOneWidget);
+    expect(find.text('Diamonds'), findsOneWidget);
     expect(find.text('Classic'), findsOneWidget);
     expect(find.text('Speed Up'), findsOneWidget);
     expect(find.text('Coin Run'), findsNothing);
     expect(find.text('Daily Challenge'), findsNothing);
     expect(find.text('Daily Runs'), findsNothing);
-    expect(find.text('PLAY'), findsOneWidget);
+    expect(find.text('Play'), findsOneWidget);
     expect(find.text('Store'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Maps'), findsNothing);
@@ -583,36 +583,36 @@ void main() {
     // 2b. Verify interactive Free Fire-style Top HUD pills
     await tester.tap(find.text('Bronze'));
     await tester.pump();
-    expect(find.text('7-TIER RANK LADDER'), findsOneWidget);
+    expect(find.text('7-Tier Rank Ladder'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pump();
-    expect(find.text('7-TIER RANK LADDER'), findsNothing);
+    expect(find.text('7-Tier Rank Ladder'), findsNothing);
 
     await tester.tap(find.text('LV 1'));
     await tester.pump();
-    expect(find.text('LEVEL PROGRESSION'), findsOneWidget);
+    expect(find.text('Level Progression'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pump();
-    expect(find.text('LEVEL PROGRESSION'), findsNothing);
+    expect(find.text('Level Progression'), findsNothing);
 
-    await tester.tap(find.text('COINS'));
+    await tester.tap(find.text('Coins'));
     await tester.pump();
-    expect(find.text('GOLDEN COINS & RANK POWER'), findsOneWidget);
+    expect(find.text('Golden Coins & Rank Power'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pump();
-    expect(find.text('GOLDEN COINS & RANK POWER'), findsNothing);
+    expect(find.text('Golden Coins & Rank Power'), findsNothing);
 
-    await tester.tap(find.text('DIAMONDS'));
+    await tester.tap(find.text('Diamonds'));
     await pumpUiTransition();
-    expect(find.text('STORE'), findsOneWidget);
+    expect(find.text('Store'), findsOneWidget);
     await tester.tap(find.text('Back'));
     await pumpUiTransition();
-    expect(find.text('STORE'), findsNothing);
+    expect(find.text('Store'), findsNothing);
 
     // 3. Open unified Store screen from below Play
     await tester.tap(find.text('Store'));
     await pumpUiTransition();
-    expect(find.text('STORE'), findsOneWidget);
+    expect(find.text('Store'), findsOneWidget);
     expect(find.textContaining('Maps ('), findsOneWidget);
     expect(find.textContaining('Birds ('), findsOneWidget);
     expect(find.text('Breeze Meadow'), findsOneWidget);
@@ -622,23 +622,23 @@ void main() {
     // Switch to Birds tab inside Store
     await tester.tap(find.textContaining('Birds ('));
     await pumpUiTransition();
-    expect(find.text('ELITE BIRD SHOP'), findsOneWidget);
+    expect(find.text('Elite Bird Shop'), findsOneWidget);
     expect(find.text('Royal Sovereign'), findsOneWidget);
     expect(find.text('Sky Cap'), findsOneWidget);
     expect(find.text('3D'), findsWidgets);
 
     await tester.tap(find.text('Back'));
     await pumpUiTransition();
-    expect(find.text('STORE'), findsNothing);
+    expect(find.text('Store'), findsNothing);
 
-    // 4. Open Home dashboard (no PLAYER HOME header, strictly 4 resource cards, no leaderboard)
+    // 4. Open Home dashboard (no Player Home header, strictly 4 resource cards, no leaderboard)
     await tester.tap(find.text('Home'));
     await pumpUiTransition();
-    expect(find.text('PLAYER HOME'), findsNothing);
-    expect(find.text('LEADERBOARD & RANK MEDALS'), findsNothing);
+    expect(find.text('Player Home'), findsNothing);
+    expect(find.text('Leaderboard & Rank Medals'), findsNothing);
     expect(find.text('Total Distance'), findsOneWidget);
-    expect(find.text('Lifelines to LV 1'), findsOneWidget);
-    expect(find.text('Used toward LV 2'), findsOneWidget);
+    expect(find.text('Lifelines To LV 1'), findsOneWidget);
+    expect(find.text('Used Toward LV 2'), findsOneWidget);
     expect(find.byType(HeartIcon), findsOneWidget);
     expect(find.text('Available Diamonds'), findsOneWidget);
     expect(find.text('Golden Coins'), findsOneWidget);
@@ -659,24 +659,24 @@ void main() {
     await tester.ensureVisible(rankTrigger);
     await tester.tap(rankTrigger);
     await tester.pump();
-    expect(find.text('7-TIER RANK LADDER'), findsOneWidget);
+    expect(find.text('7-Tier Rank Ladder'), findsOneWidget);
     expect(find.text('Grandmaster'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pump();
-    expect(find.text('7-TIER RANK LADDER'), findsNothing);
+    expect(find.text('7-Tier Rank Ladder'), findsNothing);
 
     // Open Standalone Achievements modal from Home
     final Finder achBtn = find.text('Achievements →');
     await tester.ensureVisible(achBtn);
     await tester.tap(achBtn);
     await tester.pump();
-    expect(find.text('MILESTONES & REWARDS'), findsOneWidget);
+    expect(find.text('Milestones & Rewards'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pump();
-    expect(find.text('MILESTONES & REWARDS'), findsNothing);
+    expect(find.text('Milestones & Rewards'), findsNothing);
 
     // Confirm Bird Collection section is removed from Home
-    expect(find.text('BIRD COLLECTION'), findsNothing);
+    expect(find.text('Bird Collection'), findsNothing);
     expect(find.text('Open Bird Store →'), findsNothing);
 
     // 4b. Test Editable Player Profile dialog on Home dashboard
@@ -688,7 +688,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '   ');
     await tester.tap(find.text('Save'));
     await tester.pump();
-    expect(find.text('Username cannot be empty.'), findsOneWidget);
+    expect(find.text('Username Cannot Be Empty.'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '  Ace Pilot  ');
     await tester.tap(find.text('Save'));
     await pumpUiTransition();
@@ -711,15 +711,62 @@ void main() {
     await tester.tapAt(const Offset(120, 200));
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.text('TAP FLYING BIRD'), findsNothing);
+    expect(find.text('Tap Flying Bird'), findsNothing);
     expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
     expect(find.byType(HeartIcon), findsNWidgets(3));
   });
 
-  testWidgets('3D UI components render and TactileSwitch3D toggles cleanly',
+  test(
+      '200-pillar Diamond milestones award once per milestone and Gold Coin exchange converts 100 coins to 1 Diamond',
+      () {
+    // 199 pillars -> no milestone yet
+    final m0 = CoinProgression.claimPillarDiamondMilestones(199, 0);
+    expect(m0.milestonesEarned, 0);
+    expect(m0.diamondsAwarded, 0);
+    expect(m0.newClaimedMilestones, 0);
+
+    // Crossing 200 pillars awards 1 Diamond once
+    final m1 = CoinProgression.claimPillarDiamondMilestones(200, 0);
+    expect(m1.milestonesEarned, 1);
+    expect(m1.diamondsAwarded, 1);
+    expect(m1.newClaimedMilestones, 1);
+    expect(m1.latestMilestonePillars, 200);
+
+    // Replaying / restarting with same pillar count never double-awards
+    final m1Repeat = CoinProgression.claimPillarDiamondMilestones(200, 1);
+    expect(m1Repeat.milestonesEarned, 0);
+    expect(m1Repeat.diamondsAwarded, 0);
+
+    // Single run crossing multiple 200-pillar milestones (e.g. 200 -> 615) awards 2 Diamonds (400 & 600)
+    final mMulti = CoinProgression.claimPillarDiamondMilestones(615, 1);
+    expect(mMulti.milestonesEarned, 2);
+    expect(mMulti.diamondsAwarded, 2);
+    expect(mMulti.newClaimedMilestones, 3);
+    expect(mMulti.latestMilestonePillars, 600);
+
+    // Exchange < 100 Gold Coins fails cleanly with exact deficit
+    final lowCoins = CoinProgression.exchangeCoinsForDiamond(72, 5);
+    expect(lowCoins.ok, isFalse);
+    expect(lowCoins.deficit, 28);
+    expect(lowCoins.goldenCoins, 72);
+    expect(lowCoins.diamonds, 5);
+    expect(lowCoins.reason, 'insufficient_coins');
+
+    // Exchange >= 100 Gold Coins deducts 100 Gold Coins and adds 1 Diamond
+    final okExchange = CoinProgression.exchangeCoinsForDiamond(145, 5);
+    expect(okExchange.ok, isTrue);
+    expect(okExchange.coinsSpent, 100);
+    expect(okExchange.diamondsAdded, 1);
+    expect(okExchange.goldenCoins, 45);
+    expect(okExchange.diamonds, 6);
+  });
+
+  testWidgets('3D UI components render and interactive controls respond cleanly',
       (WidgetTester tester) async {
     bool switchValue = false;
     bool pressedTapped = false;
+    bool buttonTapped = false;
+    bool closedTapped = false;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -728,30 +775,51 @@ void main() {
             builder: (BuildContext context, StateSetter setLocalState) {
               return StaggeredEntrance3D(
                 durationMs: 180,
-                child: DimensionalCard3D(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AnimatedRankBadge3D(
-                        badge: RankBadge.values[3],
-                        size: 46,
-                      ),
-                      const SizedBox(height: 8),
-                      TactileSwitch3D(
-                        value: switchValue,
-                        semanticLabel: 'Audio Toggle',
-                        onChanged: (bool next) {
-                          setLocalState(() => switchValue = next);
-                        },
-                      ),
-                      const SizedBox(height: 8),
-                      PressDepth3D(
-                        child: TextButton(
-                          onPressed: () => pressedTapped = true,
-                          child: const Text('Tap 3D'),
+                child: InteractiveTilt3D(
+                  child: DimensionalCard3D(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        FloatingPerspective3D(
+                          child: AnimatedRankBadge3D(
+                            badge: RankBadge.values[3],
+                            size: 46,
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 8),
+                        TactileSwitch3D(
+                          value: switchValue,
+                          semanticLabel: 'Audio Toggle',
+                          onChanged: (bool next) {
+                            setLocalState(() => switchValue = next);
+                          },
+                        ),
+                        const SizedBox(height: 8),
+                        TactileButton3D(
+                          label: 'Action 3D',
+                          color: const Color(0xFF0284C7),
+                          shadowColor: const Color(0xFF0369A1),
+                          enableSheen: true,
+                          onPressed: () => buttonTapped = true,
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            PressDepth3D(
+                              child: TextButton(
+                                onPressed: () => pressedTapped = true,
+                                child: const Text('Tap 3D'),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            ModalCloseButton3D(
+                              onPressed: () => closedTapped = true,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );
@@ -764,13 +832,25 @@ void main() {
     await tester.pump(const Duration(milliseconds: 220));
     expect(find.byType(AnimatedRankBadge3D), findsOneWidget);
     expect(find.byType(DimensionalCard3D), findsOneWidget);
+    expect(find.byType(FloatingPerspective3D), findsOneWidget);
+    expect(find.byType(InteractiveTilt3D), findsOneWidget);
+    expect(find.byType(TactileButton3D), findsOneWidget);
+    expect(find.byType(ModalCloseButton3D), findsOneWidget);
 
     await tester.tap(find.byType(TactileSwitch3D));
     await tester.pump(const Duration(milliseconds: 220));
     expect(switchValue, isTrue);
 
+    await tester.tap(find.text('Action 3D'));
+    await tester.pump();
+    expect(buttonTapped, isTrue);
+
     await tester.tap(find.text('Tap 3D'));
     await tester.pump();
     expect(pressedTapped, isTrue);
+
+    await tester.tap(find.text('Close'));
+    await tester.pump();
+    expect(closedTapped, isTrue);
   });
 }

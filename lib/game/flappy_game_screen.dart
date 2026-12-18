@@ -754,7 +754,7 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
         diamonds: _diamonds,
         coinsSpent: 0,
         diamondsAdded: 0,
-        errorMessage: 'Exchange Already In Progress. Please Wait A Moment.',
+        reason: 'Exchange Already In Progress. Please Wait A Moment.',
       );
     }
     _isExchangingCoins = true;
@@ -5508,8 +5508,10 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
                                   _coinsModalExchangeIsError = !res.ok;
                                   _coinsModalExchangeMessage = res.ok
                                       ? 'Exchanged 100 Gold Coins For 1 Diamond!'
-                                      : (res.errorMessage ??
-                                          'Could Not Complete Exchange.');
+                                      : (res.reason == 'insufficient_coins'
+                                          ? 'Need ${res.deficit > 0 ? res.deficit : CoinProgression.coinExchangeCost} More Gold Coins To Exchange For 1 Diamond (${res.goldenCoins}/${CoinProgression.coinExchangeCost}).'
+                                          : (res.reason ??
+                                              'Could Not Complete Exchange.'));
                                 });
                               },
                             ),
