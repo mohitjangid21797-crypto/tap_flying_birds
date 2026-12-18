@@ -9,12 +9,12 @@
     <title>Tap Flying Bird</title>
     <meta
       name="description"
-      content="Tap Flying Bird — 3D animated daytime arcade game with collectible shield hearts and 3D obstacles by 2130 Group."
+      content="Tap Flying Bird — 3D animated daytime arcade game built in Flutter with collectible shield hearts, 100 maps, 10 birds, and Diamond progression."
     />
     <meta property="og:title" content="Tap Flying Bird" />
     <meta
       property="og:description"
-      content="Tap Flying Bird — 3D animated daytime arcade game with collectible shield hearts and 3D obstacles by 2130 Group."
+      content="Tap Flying Bird — 3D animated daytime arcade game built in Flutter with collectible shield hearts, 100 maps, 10 birds, and Diamond progression."
     />
     <meta name="theme-color" content="#56C8FA" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -24,15 +24,86 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:image" content="/app-logo.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: linear-gradient(180deg, #56c8fa 0%, #aee4ff 60%, #e0f4ff 100%);
+        color: #0f2744;
+      }
+      .card {
+        width: 100%;
+        max-width: 480px;
+        background: rgba(255, 255, 255, 0.94);
+        border: 2px solid rgba(15, 39, 68, 0.14);
+        border-radius: 28px;
+        padding: 28px 24px;
+        text-align: center;
+        box-shadow: 0 20px 44px rgba(15, 39, 68, 0.18);
+      }
+      .logo {
+        width: 96px;
+        height: 96px;
+        border-radius: 24px;
+        object-fit: cover;
+        box-shadow: 0 10px 24px rgba(2, 132, 199, 0.25);
+        margin-bottom: 14px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 28px;
+        font-weight: 900;
+        letter-spacing: -0.02em;
+      }
+      p {
+        margin: 0 0 18px;
+        font-size: 14px;
+        line-height: 1.55;
+        color: #334155;
+        font-weight: 600;
+      }
+      .box {
+        background: #f0f9ff;
+        border: 1.5px solid #bae6fd;
+        border-radius: 16px;
+        padding: 14px 16px;
+        text-align: left;
+        font-size: 13px;
+        line-height: 1.6;
+        color: #0f2744;
+      }
+      code {
+        display: block;
+        margin-top: 8px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: #0f2744;
+        color: #f8fafc;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12.5px;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <main class="card">
+      <img class="logo" src="/app-logo.png" alt="Tap Flying Bird Logo" />
+      <h1>Tap Flying Bird</h1>
+      <p>
+        This Project Uses Pure Flutter Source Code In <strong>lib/</strong> With
+        100 Maps, 10 Birds, 7-Tier Rank Progression, And 3D UI Animations.
+      </p>
+      <div class="box">
+        <strong>Run Locally In VS Code:</strong>
+        <code>flutter pub get<br />flutter run</code>
+      </div>
+    </main>
   </body>
 </html>
