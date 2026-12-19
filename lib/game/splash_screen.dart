@@ -182,9 +182,13 @@ class _SplashScreenState extends State<SplashScreen>
       _exitProgress = math.min(1.0, _exitProgress + dt / 0.34);
       if (_exitProgress >= 1.0) {
         _completed = true;
+        _ticker.stop();
         final SplashBootPayload? donePayload = _payload;
         if (donePayload != null) {
-          widget.onComplete(donePayload);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            widget.onComplete(donePayload);
+          });
         }
         return;
       }

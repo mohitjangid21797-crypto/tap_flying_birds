@@ -18,15 +18,18 @@ class AdConfig {
   static const String testReviveRewardedAdUnitId = testRewardedAdUnitId;
   static const String testLevelInterstitialAdUnitId = testInterstitialAdUnitId;
 
-  /// Production release Ad Unit IDs injected via --dart-define.
+  /// Production release Ad Unit IDs (can be overridden via --dart-define).
   static const String _prodDiamondRewardedId = String.fromEnvironment(
-    'ca-app-pub-9835196661871352/1200032334',
+    'ADMOB_DIAMOND_REWARDED_ID',
+    defaultValue: 'ca-app-pub-9835196661871352/1200032334',
   );
   static const String _prodReviveRewardedId = String.fromEnvironment(
-    'ca-app-pub-9835196661871352/9204158202',
+    'ADMOB_REVIVE_REWARDED_ID',
+    defaultValue: 'ca-app-pub-9835196661871352/9204158202',
   );
   static const String _prodLevelInterstitialId = String.fromEnvironment(
-    'ca-app-pub-9835196661871352/5686072258',
+    'ADMOB_LEVEL_INTERSTITIAL_ID',
+    defaultValue: 'ca-app-pub-9835196661871352/5686072258',
   );
 
   /// Default number of completed levels between interstitial ads.
