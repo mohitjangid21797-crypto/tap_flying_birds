@@ -10,6 +10,7 @@ enum GameSfx {
   mapUnlock,
   birdUnlock,
   coin,
+  heart,
   levelUp,
   rankUp,
   hit,
@@ -27,6 +28,7 @@ class SoundController {
     'mapUnlock',
     'birdUnlock',
     'coin',
+    'heart',
     'levelUp',
     'rankUp',
     'hit',
@@ -212,6 +214,7 @@ class SoundController {
       case GameSfx.score:
       case GameSfx.milestone:
       case GameSfx.coin:
+      case GameSfx.heart:
       case GameSfx.startup:
         break;
     }
@@ -231,6 +234,8 @@ class SoundController {
         return 0.95;
       case GameSfx.coin:
         return 0.88;
+      case GameSfx.heart:
+        return 0.92;
       case GameSfx.levelUp:
         return 0.96;
       case GameSfx.rankUp:
