@@ -10,6 +10,7 @@ import '../ads/ads_manager.dart';
 import '../ads/life_revive_ad.dart';
 import '../ads/rewarded_ad_button.dart';
 import '../ads/rewarded_ads.dart';
+import '../ads/ui_banner_ad.dart';
 import 'bird_shop.dart';
 import 'coin_icon.dart';
 import 'diamond_icon.dart';
@@ -174,6 +175,23 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
   bool _showSettingsModal = false;
   String? _reviveStatusMessage;
   bool _awaitingReviveFlap = false;
+  bool _isStoreRouteOpen = false;
+
+  /// Policy-compliant banner visibility: never shown during active gameplay,
+  /// dying, paused, level complete, modal overlays, full-screen ads, or while
+  /// StoreScreen (which owns its own banner slot) is pushed on top.
+  bool get _shouldShowBottomBanner =>
+      !_isStoreRouteOpen &&
+      !_adsManager.isFullScreenAdShowing &&
+      _completedLevelPending == null &&
+      !_showRankLadder &&
+      !_showLevelModal &&
+      !_showCoinsModal &&
+      !_showAchievementsModal &&
+      !_showSettingsModal &&
+      (_showHomeScreen ||
+          _phase == GamePhase.ready ||
+          _phase == GamePhase.gameOver);
   int? _completedLevelPending;
   int? _nextLevelPending;
   LevelUpRewardResult? _pendingLevelReward;
@@ -1996,12 +2014,16 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
 
   Future<void> _openStoreScreen({StoreTab initialTab = StoreTab.maps}) async {
     _sfx.play(GameSfx.swoosh);
-    final StoreScreenResult? res =
-        await Navigator.of(context).push<StoreScreenResult>(
-      PageRouteBuilder<StoreScreenResult>(
-        transitionDuration: const Duration(milliseconds: 220),
-        reverseTransitionDuration: const Duration(milliseconds: 190),
-        pageBuilder: (_, _, _) => StoreScreen(
+    if (mounted) {
+      setState(() => _isStoreRouteOpen = true);
+    }
+    final StoreScreenResult? res;
+    try {
+      res = await Navigator.of(context).push<StoreScreenResult>(
+        PageRouteBuilder<StoreScreenResult>(
+          transitionDuration: const Duration(milliseconds: 220),
+          reverseTransitionDuration: const Duration(milliseconds: 190),
+          pageBuilder: (_, _, _) => StoreScreen(
           initialTab: initialTab,
           selectedMap: _selectedMap,
           selectedBird: _birdSkin,
@@ -2036,7 +2058,12 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
           );
         },
       ),
-    );
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isStoreRouteOpen = false);
+      }
+    }
     if (!mounted) return;
     if (res != null) {
       final bool skinChanged = res.selectedBird != _birdSkin ||
@@ -3124,6 +3151,16 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
             );
           },
         ),
+      ),
+      bottomNavigationBar: ListenableBuilder(
+        listenable: _adsManager,
+        builder: (BuildContext context, Widget? _) {
+          return UiBannerAd(
+            adsManager: _adsManager,
+            enabled: _shouldShowBottomBanner,
+            placementTag: 'GameUi',
+          );
+        },
       ),
     );
   }

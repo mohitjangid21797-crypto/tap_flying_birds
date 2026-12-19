@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../ads/ads_manager.dart';
 import '../ads/rewarded_ad_button.dart';
 import '../ads/rewarded_ads.dart';
+import '../ads/ui_banner_ad.dart';
 import 'bird_shop.dart';
 import 'coin_icon.dart';
 import 'diamond_icon.dart';
@@ -1584,6 +1585,13 @@ class _StoreScreenState extends State<StoreScreen>
           ),
         ],
       ),
+      bottomNavigationBar: widget.adsManager == null
+          ? null
+          : UiBannerAd(
+              adsManager: widget.adsManager!,
+              enabled: true,
+              placementTag: 'StoreUi',
+            ),
       ),
     );
   }

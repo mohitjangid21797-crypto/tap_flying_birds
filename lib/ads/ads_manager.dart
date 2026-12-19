@@ -189,11 +189,12 @@ class AdsManager extends ChangeNotifier implements AdsCoordinator {
     if (_disposed) return;
     if (kDebugMode) {
       debugPrint(
-        'AdsManager ready (DEBUG TEST MODE) — '
-        'Diamond(+${AdConfig.diamondAdRewardAmount}): ${AdConfig.diamondRewardedAdUnitId}, '
-        'LevelBonus(+${AdConfig.levelUpBonusAdDiamonds}): ${AdConfig.diamondRewardedAdUnitId}, '
-        'Revive: ${AdConfig.reviveRewardedAdUnitId}, '
-        'LevelUpInterstitial: ${AdConfig.levelInterstitialAdUnitId}',
+        'AdsManager ready (${AdConfig.buildModeLabel.toUpperCase()} MODE) — '
+        'Diamond(+${AdConfig.diamondAdRewardAmount}): ${AdConfig.maskAdUnitId(AdConfig.diamondRewardedAdUnitId)}, '
+        'LevelBonus(+${AdConfig.levelUpBonusAdDiamonds}): ${AdConfig.maskAdUnitId(AdConfig.diamondRewardedAdUnitId)}, '
+        'Revive: ${AdConfig.maskAdUnitId(AdConfig.reviveRewardedAdUnitId)}, '
+        'LevelUpInterstitial: ${AdConfig.maskAdUnitId(AdConfig.levelInterstitialAdUnitId)}, '
+        'Banner: ${AdConfig.maskAdUnitId(AdConfig.bannerAdUnitId)}',
       );
     }
     diamondRewardedAds.enableAndPreload();

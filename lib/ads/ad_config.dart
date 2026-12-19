@@ -13,6 +13,9 @@ class AdConfig {
       'ca-app-pub-3940256099942544/5224354917';
   static const String testInterstitialAdUnitId =
       'ca-app-pub-3940256099942544/1033173712';
+  /// Official Google Android test Anchored Adaptive Banner Ad Unit ID.
+  static const String testBannerAdUnitId =
+      'ca-app-pub-3940256099942544/9214589741';
 
   static const String testDiamondRewardedAdUnitId = testRewardedAdUnitId;
   static const String testReviveRewardedAdUnitId = testRewardedAdUnitId;
@@ -30,6 +33,10 @@ class AdConfig {
   static const String _prodLevelInterstitialId = String.fromEnvironment(
     'ADMOB_LEVEL_INTERSTITIAL_ID',
     defaultValue: 'ca-app-pub-9835196661871352/5686072258',
+  );
+  static const String _prodBannerId = String.fromEnvironment(
+    'ADMOB_BANNER_ID',
+    defaultValue: 'ca-app-pub-9835196661871352/2812566718',
   );
 
   /// Single source-of-truth reward amount for the Store rewarded ad.
@@ -71,6 +78,10 @@ class AdConfig {
   /// Minimum time cooldown between two non-rewarded level-up interstitials.
   static const Duration minInterstitialCooldown = Duration(seconds: 45);
 
+  /// Minimum cooldown between consecutive banner ad loads on the same slot
+  /// to avoid excessive requests during rapid game-over restarts.
+  static const Duration minBannerReloadCooldown = Duration(seconds: 30);
+
   /// Human-readable build mode for structured diagnostics.
   static String get buildModeLabel {
     if (kReleaseMode) return 'release';
@@ -88,6 +99,9 @@ class AdConfig {
     if (trimmed == testRewardedAdUnitId) return 'TEST_REWARDED(...54917)';
     if (trimmed == testInterstitialAdUnitId) {
       return 'TEST_INTERSTITIAL(...3712)';
+    }
+    if (trimmed == testBannerAdUnitId) {
+      return 'TEST_BANNER(...89741)';
     }
     final int slashIdx = trimmed.lastIndexOf('/');
     if (slashIdx >= 0 && slashIdx + 1 < trimmed.length) {
@@ -128,10 +142,20 @@ class AdConfig {
     return testLevelInterstitialAdUnitId;
   }
 
+  /// Anchored Adaptive Banner Ad Unit ID for non-gameplay UI screens
+  /// (Home Dashboard, Ready screen, Game Over screen, and Store).
+  /// Uses Google's official test ID in debug/profile builds.
+  /// Never falls back to test IDs in release builds.
+  static String get bannerAdUnitId {
+    if (kReleaseMode) return _prodBannerId.trim();
+    return testBannerAdUnitId;
+  }
+
   static bool get hasDiamondRewardedId => diamondRewardedAdUnitId.isNotEmpty;
   static bool get hasReviveRewardedId => reviveRewardedAdUnitId.isNotEmpty;
   static bool get hasLevelInterstitialId =>
       levelInterstitialAdUnitId.isNotEmpty;
+  static bool get hasBannerId => bannerAdUnitId.isNotEmpty;
 }
 
 /// Coordination contract shared with all ad placement controllers.
