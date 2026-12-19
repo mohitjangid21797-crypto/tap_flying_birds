@@ -830,7 +830,8 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
 
   void _reviveFromGameOver() {
     final int targetRunId = _adsManager.lifeReviveAd.currentRunId;
-    if (!mounted || _phase != GamePhase.gameOver) {
+    if (!mounted ||
+        (_phase != GamePhase.gameOver && _phase != GamePhase.dying)) {
       debugPrint(
         '[ReviveDiag] reviveSkipped(mounted=$mounted, phase=$_phase, runId=$targetRunId)',
       );
@@ -839,23 +840,25 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
 
     void applyReviveState() {
       if (!mounted ||
-          _phase != GamePhase.gameOver ||
+          (_phase != GamePhase.gameOver && _phase != GamePhase.dying) ||
           _adsManager.lifeReviveAd.currentRunId != targetRunId) {
         debugPrint(
-          '[ReviveDiag] reviveSkipped(postFrame mounted=$mounted, phase=$_phase, '
+          '[ReviveDiag] reviveSkipped(apply mounted=$mounted, phase=$_phase, '
           'targetRun=$targetRunId, currentRun=${_adsManager.lifeReviveAd.currentRunId})',
         );
         return;
       }
 
       setState(() {
-        _hearts = 1;
+        _hearts = GamePhysics.maxLifelineHearts;
         _reviveStatusMessage = null;
+        _showHomeScreen = false;
+        _completedLevelPending = null;
         _pipes.removeWhere(
           (PipePair p) =>
               p.x + GamePhysics.pipeWidth > _birdX - 68 && p.x < _birdX + 210,
         );
-        _birdY = _groundTop * 0.42;
+        _birdY = math.max(_effectiveHitRadius + 16.0, _groundTop * 0.42);
         _birdVelocity = 0.0;
         _birdAngle = 0.0;
         _invulnTimer = 2.6;
@@ -869,7 +872,7 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
           FloatingFeedback(
             x: _birdX,
             y: _birdY - 36,
-            text: 'Revived! +1 Heart',
+            text: 'Revived! Full Life',
             color: const Color(0xFFE11D48),
             life: 1.5,
             maxLife: 1.5,
@@ -899,13 +902,20 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
       _persistProgress(immediate: true);
       _progressStorage.flush();
       _focusNode.requestFocus();
+      WidgetsBinding.instance.ensureVisualUpdate();
     }
 
-    // Confirm the Android Activity has resumed its frame loop before switching
-    // out of Game Over and starting the hover-ready revive state.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    // Apply immediately since releaseFullScreenAd() already completed.
+    // Only defer to post-frame if currently inside Flutter's build/layout pass.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        applyReviveState();
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+    } else {
       applyReviveState();
-    });
+    }
   }
 
   Future<void> _continueAfterLevelCompletion() async {

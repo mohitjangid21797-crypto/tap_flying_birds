@@ -65,6 +65,8 @@ class LifeReviveAd extends ChangeNotifier {
   final DateTime Function() _now;
 
   RewardedAdHandle? _ad;
+  RewardedAdHandle? _pendingLateDisposeAd;
+  Timer? _lateDisposeTimer;
   DateTime? _adLoadedAt;
   Timer? _retryTimer;
   int _retryAttempt = 0;
@@ -77,6 +79,8 @@ class LifeReviveAd extends ChangeNotifier {
   int _revivesUsedThisRun = 0;
   String? _statusMessage;
   String? _lastDebugReason;
+
+  static const Duration lateRewardDisposeDelay = Duration(seconds: 12);
 
   bool get _isAdExpired {
     final DateTime? loadedAt = _adLoadedAt;
@@ -156,6 +160,23 @@ class LifeReviveAd extends ChangeNotifier {
     _retryTimer = null;
   }
 
+  void _disposePendingLateAd() {
+    _lateDisposeTimer?.cancel();
+    _lateDisposeTimer = null;
+    final RewardedAdHandle? pending = _pendingLateDisposeAd;
+    _pendingLateDisposeAd = null;
+    pending?.dispose();
+  }
+
+  void _deferDisposeForLateReward(RewardedAdHandle handle) {
+    _disposePendingLateAd();
+    _pendingLateDisposeAd = handle;
+    _lateDisposeTimer = Timer(lateRewardDisposeDelay, _disposePendingLateAd);
+    _diag(
+      'deferredDisposeForLateReward delay=${lateRewardDisposeDelay.inSeconds}s',
+    );
+  }
+
   void _scheduleRetry() {
     if (_disposed || !_enabled || !_coordinator.canRequestAds) return;
     if (_retryTimer?.isActive ?? false) return;
@@ -192,6 +213,7 @@ class LifeReviveAd extends ChangeNotifier {
   /// fresh run so late callbacks from a previous run can never revive the new one.
   void resetRunLimit() {
     _currentRunId += 1;
+    _disposePendingLateAd();
     final bool changed = _revivesUsedThisRun != 0 ||
         _statusMessage != null ||
         _lastDebugReason != null;
@@ -240,6 +262,7 @@ class LifeReviveAd extends ChangeNotifier {
     _enabled = false;
     _loading = false;
     _cancelRetry();
+    _disposePendingLateAd();
     _retryAttempt = 0;
     _ad?.dispose();
     _ad = null;
@@ -468,6 +491,7 @@ class LifeReviveAd extends ChangeNotifier {
           'lateRewardAfterSettle type=${rewardType ?? "unknown"} '
           'amount=${rewardAmount ?? "null"} runId=$captureRunId',
         );
+        _disposePendingLateAd();
         final bool applied = await _applyReviveOnce(
           captureRunId: captureRunId,
           effectiveRevive: effectiveRevive,
@@ -500,7 +524,16 @@ class LifeReviveAd extends ChangeNotifier {
     // onUserEarnedReward already fired before dismiss). Note: reward is NOT
     // applied while the full-screen ad Activity is still open.
     final RewardSettlementResult result = await settlement.future;
-    ad.dispose();
+
+    // On real Android, calling ad.dispose() immediately after a grace-window
+    // expiry unregisters the listener from AdInstanceManager and silently drops
+    // a slightly delayed onUserEarnedReward callback. Defer disposal briefly
+    // only when dismissed without reward.
+    if (result.earned || result.failedToShow || result.timedOut) {
+      ad.dispose();
+    } else {
+      _deferDisposeForLateReward(ad);
+    }
 
     _showing = false;
     _coordinator.releaseFullScreenAd();
@@ -516,7 +549,7 @@ class LifeReviveAd extends ChangeNotifier {
       if (applied) {
         outcome = const LifeReviveOutcome(
           revived: true,
-          message: 'One Heart Restored!',
+          message: 'Full Life Restored!',
         );
       } else {
         final String reason = _lastDebugReason ?? 'revive_skipped';
@@ -573,6 +606,7 @@ class LifeReviveAd extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _cancelRetry();
+    _disposePendingLateAd();
     _ad?.dispose();
     _ad = null;
     _adLoadedAt = null;

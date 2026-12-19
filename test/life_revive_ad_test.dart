@@ -180,6 +180,7 @@ void main() {
     final LifeReviveOutcome settledOutcome = await future;
     expect(settledOutcome.revived, isFalse);
     expect(reviveCalls, 0);
+    expect(fake.disposed, isFalse);
     expect(events, contains(RewardedAdEvent.graceWindowExpired));
 
     // Late reward arrives 1000ms after grace (2500ms total after dismiss) on SAME runId.
@@ -190,6 +191,7 @@ void main() {
     expect(reviveCalls, 1);
     expect(reviveAd.revivesUsedThisRun, 1);
     expect(reviveAd.canReviveThisRun, isFalse);
+    expect(fake.disposed, isTrue);
     expect(events, contains(RewardedAdEvent.lateRewardAfterSettle));
     reviveAd.dispose();
   });
