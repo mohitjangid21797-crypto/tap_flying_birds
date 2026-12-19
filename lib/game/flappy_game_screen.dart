@@ -800,6 +800,7 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
       _birdVelocity = -195.0;
       _birdAngle = -0.25;
       _invulnTimer = 2.6;
+      _gameOverCooldown = 0.0;
       _flashAlpha = 0.25;
       _shakeTimer = 0.0;
       _phase = GamePhase.playing;
@@ -861,8 +862,15 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
         (PipePair p) =>
             p.x + GamePhysics.pipeWidth > _birdX - 48 && p.x < _birdX + 150,
       );
+      final double safeMinY = _effectiveHitRadius + 24.0;
+      final double safeMaxY = math.max(
+        safeMinY,
+        _groundTop - _effectiveHitRadius - 48.0,
+      );
+      _birdY = _birdY.clamp(safeMinY, safeMaxY);
       _invulnTimer = math.max(_invulnTimer, 1.8);
-      _birdVelocity = math.min(_birdVelocity, -140.0);
+      _birdVelocity = -165.0;
+      _birdAngle = -0.18;
       _phase = GamePhase.playing;
       _lastTick = null;
     });
