@@ -2066,31 +2066,35 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
     }
     if (!mounted) return;
     if (res != null) {
-      final bool skinChanged = res.selectedBird != _birdSkin ||
-          res.selectedPremiumSkin != _selectedPremiumSkin;
+      final StoreScreenResult result = res;
+      final bool skinChanged = result.selectedBird != _birdSkin ||
+          result.selectedPremiumSkin != _selectedPremiumSkin;
       final String nextKey =
-          res.selectedPremiumSkin?.name ?? res.selectedBird.name;
+          result.selectedPremiumSkin?.name ?? result.selectedBird.name;
       final ActiveBirdProfile nextProfile = ActiveBirdProfile.resolve(
-        res.selectedBird,
-        res.selectedPremiumSkin,
-        CoinProgression.birdUpgradeLevelFor(nextKey, res.birdUpgrades),
+        result.selectedBird,
+        result.selectedPremiumSkin,
+        CoinProgression.birdUpgradeLevelFor(nextKey, result.birdUpgrades),
       );
       _sfx.setSkinPitch(nextProfile.pitchScale);
       if (skinChanged) {
         _sfx.play(GameSfx.flap);
       }
       setState(() {
-        _diamonds = res.diamonds;
-        _diamondsNotifier.value = res.diamonds;
-        _goldenCoins = res.goldenCoins;
-        _unlockedMaps = res.unlockedMaps;
-        _purchasedBirds = res.purchasedBirds;
-        _birdUpgrades = res.birdUpgrades;
-        if (CoinProgression.isMapUnlocked(res.selectedMap, res.unlockedMaps)) {
-          _selectedMap = res.selectedMap;
+        _diamonds = result.diamonds;
+        _diamondsNotifier.value = result.diamonds;
+        _goldenCoins = result.goldenCoins;
+        _unlockedMaps = result.unlockedMaps;
+        _purchasedBirds = result.purchasedBirds;
+        _birdUpgrades = result.birdUpgrades;
+        if (CoinProgression.isMapUnlocked(
+          result.selectedMap,
+          result.unlockedMaps,
+        )) {
+          _selectedMap = result.selectedMap;
         }
-        _birdSkin = res.selectedBird;
-        _selectedPremiumSkin = res.selectedPremiumSkin;
+        _birdSkin = result.selectedBird;
+        _selectedPremiumSkin = result.selectedPremiumSkin;
         _checkAndAwardAchievements();
       });
       _persistProgress(immediate: true);

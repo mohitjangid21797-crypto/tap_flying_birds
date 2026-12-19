@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -302,7 +301,7 @@ class _UiBannerAdState extends State<UiBannerAd> {
 
     try {
       final AdSize size =
-          await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(width) ??
+          await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width) ??
               AdSize.banner;
       if (_disposed || !mounted || gen != _loadGeneration || !_canDisplayNow) {
         if (gen == _loadGeneration) _loading = false;

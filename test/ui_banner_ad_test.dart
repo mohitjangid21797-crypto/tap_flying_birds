@@ -49,13 +49,13 @@ class _FakeAdsCoordinator extends ChangeNotifier implements AdsCoordinator {
 }
 
 class _FakeBannerHandle implements BannerAdHandle {
-  _FakeBannerHandle({this.width = 320, this.height = 50});
+  _FakeBannerHandle();
 
   @override
-  final double width;
+  final double width = 320;
 
   @override
-  final double height;
+  final double height = 50;
 
   bool disposed = false;
 
