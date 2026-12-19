@@ -2,6 +2,9 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../ads/ads_manager.dart';
+import '../ads/rewarded_ad_button.dart';
+import '../ads/rewarded_ads.dart';
 import 'bird_shop.dart';
 import 'coin_icon.dart';
 import 'diamond_icon.dart';
@@ -53,6 +56,8 @@ class StoreScreen extends StatefulWidget {
     this.sfx,
     this.graphicsQuality = GraphicsQuality.high,
     this.onExchangeCoinsForDiamond,
+    this.adsManager,
+    this.onWatchAdForDiamond,
   });
 
   final StoreTab initialTab;
@@ -68,6 +73,8 @@ class StoreScreen extends StatefulWidget {
   final SoundController? sfx;
   final GraphicsQuality graphicsQuality;
   final Future<CoinExchangeResult> Function()? onExchangeCoinsForDiamond;
+  final AdsManager? adsManager;
+  final Future<int> Function()? onWatchAdForDiamond;
 
   @override
   State<StoreScreen> createState() => _StoreScreenState();
@@ -1209,6 +1216,34 @@ class _StoreScreenState extends State<StoreScreen>
                             ),
                           ],
                         ),
+                      ),
+                      const SizedBox(height: 8),
+                      RewardedAdButton(
+                        placement: RewardedAdPlacement.diamond,
+                        adsManager: widget.adsManager ?? AdsManager.instance,
+                        height: 42,
+                        enableSheen:
+                            widget.graphicsQuality != GraphicsQuality.low,
+                        onGrantDiamond: () async {
+                          final int updatedDiamonds =
+                              widget.onWatchAdForDiamond != null
+                                  ? await widget.onWatchAdForDiamond!()
+                                  : _diamonds + 1;
+                          widget.sfx?.play(GameSfx.milestone);
+                          if (!mounted) return;
+                          setState(() {
+                            _diamonds = updatedDiamonds;
+                            _feedbackText = 'Diamond Earned';
+                            _feedbackIsError = false;
+                          });
+                        },
+                        onDiamondOutcome: (DiamondAdOutcome outcome) {
+                          if (!mounted || outcome.earned) return;
+                          setState(() {
+                            _feedbackText = outcome.message;
+                            _feedbackIsError = true;
+                          });
+                        },
                       ),
                       const SizedBox(height: 10),
                       // Main Segmented 3D Store Tabs: Maps | Birds

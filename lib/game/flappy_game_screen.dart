@@ -1,9 +1,13 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../ads/ads_manager.dart';
+import '../ads/life_revive_ad.dart';
+import '../ads/rewarded_ad_button.dart';
 import 'bird_shop.dart';
 import 'coin_icon.dart';
 import 'diamond_icon.dart';
@@ -38,6 +42,7 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
       widget.bootPayload?.sfx ?? SoundController();
   late final ProgressStorageService _progressStorage =
       widget.bootPayload?.progressStorage ?? ProgressStorageService(_sfx);
+  final AdsManager _adsManager = AdsManager.instance;
   final math.Random _rng = math.Random();
 
   Duration? _lastTick;
@@ -163,6 +168,10 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
   bool _showCoinsModal = false;
   bool _showAchievementsModal = false;
   bool _showSettingsModal = false;
+  String? _reviveStatusMessage;
+  int? _completedLevelPending;
+  int? _nextLevelPending;
+  bool _continuingLevelTransition = false;
 
   double _gameOverCooldown = 0.0;
   double _flashAlpha = 0.0;
@@ -317,6 +326,13 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
 
     _sfx.setSkinPitch(_activeBirdProfile.pitchScale);
     _sfx.init();
+    _adsManager.setAudioPauseHook((bool adShowing) {
+      _sfx.setPaused(adShowing || _phase == GamePhase.paused);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(_adsManager.initialize());
+    });
     _cloudsList = _createDefaultClouds();
     _ticker = createTicker(_onTick)..start();
   }
@@ -324,7 +340,9 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _sfx.setPaused(_phase == GamePhase.paused);
+      _sfx.setPaused(
+        _adsManager.isFullScreenAdShowing || _phase == GamePhase.paused,
+      );
     } else {
       _sfx.setPaused(true);
       _persistProgress(immediate: true);
@@ -335,6 +353,7 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _adsManager.setAudioPauseHook(null);
     _persistProgress(immediate: true);
     _progressStorage.flush();
     _sfx.dispose();
@@ -746,6 +765,119 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
     _progressStorage.flush();
   }
 
+  Future<int> _handleWatchAdForDiamond() async {
+    if (mounted) {
+      setState(() {
+        _awardDiamonds(1);
+      });
+    } else {
+      _awardDiamonds(1);
+    }
+    return _diamonds;
+  }
+
+  void _handleReviveOutcome(LifeReviveOutcome outcome) {
+    if (!mounted) return;
+    if (!outcome.revived) {
+      setState(() {
+        _reviveStatusMessage = outcome.message;
+      });
+      return;
+    }
+    _reviveFromGameOver();
+  }
+
+  void _reviveFromGameOver() {
+    if (!mounted || _phase != GamePhase.gameOver) return;
+    setState(() {
+      _hearts = 1;
+      _reviveStatusMessage = null;
+      _pipes.removeWhere(
+        (PipePair p) =>
+            p.x + GamePhysics.pipeWidth > _birdX - 68 && p.x < _birdX + 190,
+      );
+      _birdY = _groundTop * 0.42;
+      _birdVelocity = -195.0;
+      _birdAngle = -0.25;
+      _invulnTimer = 2.6;
+      _flashAlpha = 0.25;
+      _shakeTimer = 0.0;
+      _phase = GamePhase.playing;
+      _lastTick = null;
+      _feedbacks.add(
+        FloatingFeedback(
+          x: _birdX,
+          y: _birdY - 36,
+          text: 'Revived! +1 Heart',
+          color: const Color(0xFFE11D48),
+          life: 1.5,
+          maxLife: 1.5,
+        ),
+      );
+      for (int i = 0; i < 16; i++) {
+        final double ang = (math.pi * 2 / 16) * i;
+        final double spd = 85 + _rng.nextDouble() * 110;
+        _particles.add(
+          FlapParticle(
+            x: _birdX,
+            y: _birdY,
+            vx: math.cos(ang) * spd,
+            vy: math.sin(ang) * spd - 35,
+            size: 5.0 + _rng.nextDouble() * 2.5,
+            life: 0.55,
+            maxLife: 0.55,
+            color: i.isEven ? const Color(0xFFF43F5E) : const Color(0xFFFDE047),
+          ),
+        );
+      }
+    });
+    _sfx.play(GameSfx.heart);
+    _sfx.setPaused(false);
+    _sfx.startBgm();
+    _persistProgress(immediate: true);
+    _progressStorage.flush();
+    _focusNode.requestFocus();
+  }
+
+  Future<void> _continueAfterLevelCompletion() async {
+    if (_continuingLevelTransition || _completedLevelPending == null) return;
+    final int completedLevel = _completedLevelPending!;
+    final int nextLevel = _nextLevelPending ?? _playerLevel;
+
+    setState(() {
+      _continuingLevelTransition = true;
+    });
+
+    await _adsManager.levelUpInterstitial.maybeShowAfterLevelCompletion(
+      completedLevel,
+    );
+    if (!mounted) return;
+
+    setState(() {
+      _completedLevelPending = null;
+      _nextLevelPending = null;
+      _continuingLevelTransition = false;
+      _pipes.removeWhere(
+        (PipePair p) =>
+            p.x + GamePhysics.pipeWidth > _birdX - 48 && p.x < _birdX + 150,
+      );
+      _invulnTimer = math.max(_invulnTimer, 1.8);
+      _birdVelocity = math.min(_birdVelocity, -140.0);
+      _phase = GamePhase.playing;
+      _lastTick = null;
+    });
+    _sfx.setPaused(false);
+    _enqueueMilestone(
+      MilestoneBannerEvent(
+        kind: MilestoneBannerKind.levelUp,
+        duration: _levelBannerDuration,
+        level: nextLevel,
+        prevLevel: completedLevel,
+      ),
+    );
+    _focusNode.requestFocus();
+  }
+
   Future<CoinExchangeResult> _handleExchangeCoinsForDiamond() async {
     if (_isExchangingCoins) {
       return CoinExchangeResult(
@@ -1009,14 +1141,12 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
       final int newLevel = _playerLevel;
       if (newLevel > prevLevel) {
         _lifelinesToReachLevel = _totalLifelinesUsed;
-        _enqueueMilestone(
-          MilestoneBannerEvent(
-            kind: MilestoneBannerKind.levelUp,
-            duration: _levelBannerDuration,
-            level: newLevel,
-            prevLevel: prevLevel,
-          ),
-        );
+        _completedLevelPending = prevLevel;
+        _nextLevelPending = newLevel;
+        _continuingLevelTransition = false;
+        _phase = GamePhase.paused;
+        _sfx.setPaused(true);
+        _sfx.play(GameSfx.levelUp);
         _feedbacks.add(
           FloatingFeedback(
             x: _birdX,
@@ -1598,15 +1728,14 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
         _showLevelModal ||
         _showCoinsModal ||
         _showAchievementsModal ||
-        _showSettingsModal) {
+        _showSettingsModal ||
+        _completedLevelPending != null ||
+        _adsManager.isFullScreenAdShowing) {
       return;
     }
-    if (_phase == GamePhase.paused || _phase == GamePhase.dying) return;
-
-    if (_phase == GamePhase.gameOver) {
-      if (_gameOverCooldown <= 0) {
-        _startNewRunImmediately();
-      }
+    if (_phase == GamePhase.paused ||
+        _phase == GamePhase.dying ||
+        _phase == GamePhase.gameOver) {
       return;
     }
 
@@ -1706,6 +1835,7 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
   void _startNewRunImmediately() {
     _sfx.stopBgm();
     _sfx.play(GameSfx.swoosh);
+    _adsManager.lifeReviveAd.resetRunLimit();
     setState(() {
       _showHomeScreen = false;
       _showRankLadder = false;
@@ -1713,6 +1843,10 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
       _showCoinsModal = false;
       _showAchievementsModal = false;
       _showSettingsModal = false;
+      _reviveStatusMessage = null;
+      _completedLevelPending = null;
+      _nextLevelPending = null;
+      _continuingLevelTransition = false;
       _phase = GamePhase.ready;
       _score = 0;
       _hearts = GamePhysics.maxLifelineHearts;
@@ -1781,6 +1915,8 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
           sfx: _sfx,
           graphicsQuality: _graphicsQuality,
           onExchangeCoinsForDiamond: _handleExchangeCoinsForDiamond,
+          adsManager: _adsManager,
+          onWatchAdForDiamond: _handleWatchAdForDiamond,
         ),
         transitionsBuilder: (_, Animation<double> anim, _, Widget child) {
           final Animation<double> curved = CurvedAnimation(
@@ -1835,6 +1971,9 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
   }
 
   void _togglePause() {
+    if (_completedLevelPending != null || _adsManager.isFullScreenAdShowing) {
+      return;
+    }
     if (_phase == GamePhase.playing) {
       setState(() => _phase = GamePhase.paused);
       _sfx.setPaused(true);
@@ -1896,10 +2035,16 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final LogicalKeyboardKey key = event.logicalKey;
 
+    if (_adsManager.isFullScreenAdShowing) {
+      return KeyEventResult.handled;
+    }
+
     if (key == LogicalKeyboardKey.space ||
         key == LogicalKeyboardKey.arrowUp ||
         key == LogicalKeyboardKey.keyW) {
-      if (_phase == GamePhase.gameOver && _gameOverCooldown <= 0) {
+      if (_completedLevelPending != null) {
+        unawaited(_continueAfterLevelCompletion());
+      } else if (_phase == GamePhase.gameOver && _gameOverCooldown <= 0) {
         _startNewRunImmediately();
       } else {
         _flap();
@@ -1928,6 +2073,9 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
         setState(() => _showRankLadder = false);
         return KeyEventResult.handled;
       }
+      if (_completedLevelPending != null) {
+        return KeyEventResult.handled;
+      }
       if (_phase == GamePhase.playing || _phase == GamePhase.paused) {
         _togglePause();
         return KeyEventResult.handled;
@@ -1935,6 +2083,12 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
     }
 
     if (key == LogicalKeyboardKey.keyR || key == LogicalKeyboardKey.enter) {
+      if (_completedLevelPending != null) {
+        if (key == LogicalKeyboardKey.enter) {
+          unawaited(_continueAfterLevelCompletion());
+        }
+        return KeyEventResult.handled;
+      }
       if (_phase == GamePhase.gameOver || _phase == GamePhase.paused) {
         _startNewRunImmediately();
         return KeyEventResult.handled;
@@ -2792,7 +2946,10 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
                   ),
 
                 if (_phase == GamePhase.ready) _buildReadyOverlay(),
-                if (_phase == GamePhase.paused) _buildPausedOverlay(),
+                if (_phase == GamePhase.paused && _completedLevelPending == null)
+                  _buildPausedOverlay(),
+                if (_completedLevelPending != null)
+                  _buildLevelCompletionOverlay(),
                 if (_phase == GamePhase.gameOver) _buildGameOverOverlay(),
                 Positioned.fill(
                   child: IgnorePointer(
@@ -2824,65 +2981,72 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
   }
 
   Widget _buildHomeDashboardOverlay() {
-    return HomeDashboardView(
-      playerName: _playerName,
-      onUpdatePlayerName: (String nextName) {
-        final String sanitized = PlayerProgressSnapshot.sanitizePlayerName(
-          nextName,
-          fallback: _playerName,
+    return ListenableBuilder(
+      listenable: _adsManager,
+      builder: (BuildContext context, Widget? _) {
+        return HomeDashboardView(
+          playerName: _playerName,
+          onUpdatePlayerName: (String nextName) {
+            final String sanitized = PlayerProgressSnapshot.sanitizePlayerName(
+              nextName,
+              fallback: _playerName,
+            );
+            setState(() {
+              _playerName = sanitized;
+            });
+            _persistProgress(immediate: true);
+            _progressStorage.flush();
+          },
+          playerLevel: _playerLevel,
+          highestLevel: _highestLevel,
+          bestScore: _bestScore,
+          bestDistance: _bestDistance,
+          totalDistance: _totalDistance,
+          totalPillars: _totalPillars,
+          claimedPillarMilestones: _claimedPillarMilestones,
+          totalLifelinesUsed: _totalLifelinesUsed,
+          lifelinesToReachLevel: _lifelinesToReachLevel,
+          diamonds: _diamonds,
+          goldenCoins: _goldenCoins,
+          unlockedMaps: _unlockedMaps,
+          purchasedBirds: _purchasedBirds,
+          unlockedAchievements: _unlockedAchievements,
+          birdUpgrades: _birdUpgrades,
+          selectedMap: _selectedMap,
+          selectedBird: _birdSkin,
+          selectedPremiumSkin: _selectedPremiumSkin,
+          sfxEnabled: _sfx.sfxEnabled,
+          bgmEnabled: _sfx.bgmEnabled,
+          muted: _sfx.muted,
+          difficulty: _difficulty,
+          graphicsQuality: _graphicsQuality,
+          onBack: () {
+            _sfx.play(GameSfx.swoosh);
+            setState(() => _showHomeScreen = false);
+            _focusNode.requestFocus();
+          },
+          onOpenAchievements: () {
+            _sfx.play(GameSfx.swoosh);
+            setState(() => _showAchievementsModal = true);
+          },
+          onOpenRankLadder: () {
+            _sfx.play(GameSfx.swoosh);
+            setState(() => _showRankLadder = true);
+          },
+          onToggleSfx: _toggleSfxEnabled,
+          onToggleBgm: _toggleBgmEnabled,
+          onToggleMuted: _toggleMute,
+          onSelectDifficulty: (DifficultyLevel difficulty) {
+            _sfx.play(GameSfx.swoosh);
+            setState(() => _difficulty = difficulty);
+            _persistProgress(immediate: true);
+          },
+          onSelectGraphicsQuality: _selectGraphicsQuality,
+          onExchangeCoinsForDiamond: _handleExchangeCoinsForDiamond,
+          showPrivacyOptions: _adsManager.privacyOptionsRequired,
+          onOpenPrivacyOptions: () => unawaited(_adsManager.showPrivacyOptions()),
         );
-        setState(() {
-          _playerName = sanitized;
-        });
-        _persistProgress(immediate: true);
-        _progressStorage.flush();
       },
-      playerLevel: _playerLevel,
-      highestLevel: _highestLevel,
-      bestScore: _bestScore,
-      bestDistance: _bestDistance,
-      totalDistance: _totalDistance,
-      totalPillars: _totalPillars,
-      claimedPillarMilestones: _claimedPillarMilestones,
-      totalLifelinesUsed: _totalLifelinesUsed,
-      lifelinesToReachLevel: _lifelinesToReachLevel,
-      diamonds: _diamonds,
-      goldenCoins: _goldenCoins,
-      unlockedMaps: _unlockedMaps,
-      purchasedBirds: _purchasedBirds,
-      unlockedAchievements: _unlockedAchievements,
-      birdUpgrades: _birdUpgrades,
-      selectedMap: _selectedMap,
-      selectedBird: _birdSkin,
-      selectedPremiumSkin: _selectedPremiumSkin,
-      sfxEnabled: _sfx.sfxEnabled,
-      bgmEnabled: _sfx.bgmEnabled,
-      muted: _sfx.muted,
-      difficulty: _difficulty,
-      graphicsQuality: _graphicsQuality,
-      onBack: () {
-        _sfx.play(GameSfx.swoosh);
-        setState(() => _showHomeScreen = false);
-        _focusNode.requestFocus();
-      },
-      onOpenAchievements: () {
-        _sfx.play(GameSfx.swoosh);
-        setState(() => _showAchievementsModal = true);
-      },
-      onOpenRankLadder: () {
-        _sfx.play(GameSfx.swoosh);
-        setState(() => _showRankLadder = true);
-      },
-      onToggleSfx: _toggleSfxEnabled,
-      onToggleBgm: _toggleBgmEnabled,
-      onToggleMuted: _toggleMute,
-      onSelectDifficulty: (DifficultyLevel difficulty) {
-        _sfx.play(GameSfx.swoosh);
-        setState(() => _difficulty = difficulty);
-        _persistProgress(immediate: true);
-      },
-      onSelectGraphicsQuality: _selectGraphicsQuality,
-      onExchangeCoinsForDiamond: _handleExchangeCoinsForDiamond,
     );
   }
 
@@ -4667,19 +4831,46 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
                     ),
                 ],
                 const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TactileButton3D(
-                        label: 'Store',
-                        icon: Icons.storefront_rounded,
-                        color: GameColors.brandNavy,
-                        shadowColor: const Color(0xFF0A1B36),
-                        onPressed: () =>
-                            _openStoreScreen(initialTab: StoreTab.maps),
+                if (_adsManager.lifeReviveAd.canReviveThisRun) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: RewardedAdButton(
+                      placement: RewardedAdPlacement.revive,
+                      adsManager: _adsManager,
+                      enableSheen: _graphicsQuality != GraphicsQuality.low,
+                      onReviveOutcome: _handleReviveOutcome,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                if (_reviveStatusMessage != null) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 7,
+                    ),
+                    margin: const EdgeInsets.only(bottom: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF0F9FF),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: const Color(0xFF38BDF8).withValues(alpha: 0.4),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    child: Text(
+                      _reviveStatusMessage!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFF0369A1),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+                Row(
+                  children: [
                     Expanded(
                       child: TactileButton3D(
                         label: 'Play Again',
@@ -4687,6 +4878,18 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
                         color: GameColors.accentCoral,
                         shadowColor: GameColors.accentCoralDark,
                         enableSheen: _graphicsQuality != GraphicsQuality.low,
+                        onPressed: _restartRunImmediately,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TactileButton3D(
+                        label: 'Home',
+                        icon: Icons.home_rounded,
+                        topColor: Colors.white,
+                        color: const Color(0xFFF1F5F9),
+                        shadowColor: const Color(0xFFCBD5E1),
+                        textColor: GameColors.brandNavy,
                         onPressed: _startNewRunImmediately,
                       ),
                     ),
@@ -4697,6 +4900,176 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
           ),
         ],
       ),
+      ),
+    );
+  }
+
+  Widget _buildLevelCompletionOverlay() {
+    final int completedLevel = _completedLevelPending ?? 1;
+    final int nextLevel = _nextLevelPending ?? (completedLevel + 1);
+    final String rankTitle = CoinProgression.rankTitleForLevel(nextLevel);
+    final bool interstitialNext =
+        _adsManager.levelUpInterstitial.completedLevelsSinceLastAd + 1 >=
+            _adsManager.levelUpInterstitial.levelFrequency;
+
+    return Container(
+      color: GameColors.brandNavy.withValues(alpha: 0.48),
+      alignment: Alignment.center,
+      padding: const EdgeInsets.all(20),
+      child: StaggeredEntrance3D(
+        durationMs: 220,
+        beginScale: 0.92,
+        child: _Modern3DCard(
+          width: 345,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FloatingPerspective3D(
+                enabled: _graphicsQuality != GraphicsQuality.low,
+                floatAmplitude: 3.5,
+                tiltAmplitudeY: 0.08,
+                child: Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: <Color>[Color(0xFFFEF08A), Color(0xFFF59E0B)],
+                    ),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2.5),
+                    boxShadow: const <BoxShadow>[
+                      BoxShadow(
+                        color: Color(0x45D97706),
+                        blurRadius: 16,
+                        offset: Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.emoji_events_rounded,
+                    color: GameColors.brandNavy,
+                    size: 34,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Level $completedLevel Complete',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: GameColors.brandNavy,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Unlocked LV $nextLevel · $rankTitle',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFF0284C7),
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF0F9FF),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: const Color(0xFF38BDF8).withValues(alpha: 0.4),
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Run Score',
+                          style: TextStyle(
+                            color: Color(0xFF475569),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          '$_score',
+                          style: const TextStyle(
+                            color: GameColors.brandNavy,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Total Pillars Cleared',
+                          style: TextStyle(
+                            color: Color(0xFF475569),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          '$_totalPillars',
+                          style: const TextStyle(
+                            color: GameColors.brandNavy,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: TactileButton3D(
+                  label: _continuingLevelTransition
+                      ? 'Loading Ad'
+                      : 'Continue To LV $nextLevel',
+                  icon: Icons.play_arrow_rounded,
+                  topColor: const Color(0xFF60D5FA),
+                  color: const Color(0xFF0284C7),
+                  shadowColor: const Color(0xFF0369A1),
+                  enableSheen: _graphicsQuality != GraphicsQuality.low &&
+                      !_continuingLevelTransition,
+                  enabled: !_continuingLevelTransition,
+                  onPressed: _continuingLevelTransition
+                      ? null
+                      : _continueAfterLevelCompletion,
+                ),
+              ),
+              if (interstitialNext && _adsManager.levelUpInterstitial.isReady) ...[
+                const SizedBox(height: 8),
+                const Text(
+                  'Short Ad Break Before Next Stage',
+                  style: TextStyle(
+                    color: Color(0xFF64748B),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

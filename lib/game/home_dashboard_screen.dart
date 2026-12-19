@@ -48,6 +48,8 @@ class HomeDashboardView extends StatelessWidget {
     required this.onSelectDifficulty,
     required this.onSelectGraphicsQuality,
     this.onExchangeCoinsForDiamond,
+    this.showPrivacyOptions = false,
+    this.onOpenPrivacyOptions,
   });
 
   final String playerName;
@@ -84,6 +86,8 @@ class HomeDashboardView extends StatelessWidget {
   final ValueChanged<DifficultyLevel> onSelectDifficulty;
   final ValueChanged<GraphicsQuality> onSelectGraphicsQuality;
   final Future<CoinExchangeResult> Function()? onExchangeCoinsForDiamond;
+  final bool showPrivacyOptions;
+  final VoidCallback? onOpenPrivacyOptions;
 
   @override
   Widget build(BuildContext context) {
@@ -1935,6 +1939,76 @@ class HomeDashboardView extends StatelessWidget {
               ],
             ),
           ),
+          if (showPrivacyOptions && onOpenPrivacyOptions != null) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: <Color>[Colors.white, Color(0xFFF8FAFC)],
+                ),
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(
+                  color: GameColors.panelBorder.withValues(alpha: 0.12),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE0F2FE),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(
+                      Icons.privacy_tip_rounded,
+                      size: 17,
+                      color: Color(0xFF0284C7),
+                    ),
+                  ),
+                  const SizedBox(width: 9),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Ad Privacy',
+                          style: TextStyle(
+                            color: GameColors.brandNavy,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        Text(
+                          'Manage Consent & Ad Preferences',
+                          style: TextStyle(
+                            color: Color(0xFF64748B),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  TactileButton3D(
+                    label: 'Privacy Options',
+                    topColor: const Color(0xFF38BDF8),
+                    color: const Color(0xFF0284C7),
+                    shadowColor: const Color(0xFF0369A1),
+                    height: 36,
+                    borderRadius: 10,
+                    fontSize: 11,
+                    depth: 2.5,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    onPressed: onOpenPrivacyOptions,
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

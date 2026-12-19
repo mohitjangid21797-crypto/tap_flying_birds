@@ -5,6 +5,7 @@ import 'game/game_config.dart';
 import 'game/splash_screen.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const FlappyBirdApp());
 }
 

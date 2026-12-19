@@ -3,6 +3,10 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:flappy_birds_game/ads/ad_config.dart';
+import 'package:flappy_birds_game/ads/ads_manager.dart';
+import 'package:flappy_birds_game/ads/life_revive_ad.dart';
+import 'package:flappy_birds_game/ads/rewarded_ad_button.dart';
 import 'package:flappy_birds_game/game/diamond_icon.dart';
 import 'package:flappy_birds_game/game/game_config.dart';
 import 'package:flappy_birds_game/game/game_state.dart';
@@ -852,5 +856,103 @@ void main() {
     await tester.tap(find.text('Close'));
     await tester.pump();
     expect(closedTapped, isTrue);
+  });
+
+  test(
+      'AdMob config, per-run revive limit, 3-level interstitial cadence, and rewarded cooldown enforce rules cleanly',
+      () {
+    expect(
+      AdConfig.testRewardedAdUnitId,
+      'ca-app-pub-3940256099942544/5224354917',
+    );
+    expect(
+      AdConfig.testInterstitialAdUnitId,
+      'ca-app-pub-3940256099942544/1033173712',
+    );
+    expect(AdConfig.defaultInterstitialLevelInterval, 3);
+
+    final AdsManager manager = AdsManager(interstitialLevelInterval: 3);
+
+    // Single full-screen ad lock prevents simultaneous ads
+    expect(manager.isFullScreenAdShowing, isFalse);
+    expect(manager.tryAcquireFullScreenAd(), isTrue);
+    expect(manager.tryAcquireFullScreenAd(), isFalse);
+    manager.releaseFullScreenAd();
+    expect(manager.isFullScreenAdShowing, isFalse);
+
+    // Revive limit is strictly 1 per run and resets on new run
+    expect(LifeReviveAd.maxRevivesPerRun, 1);
+    expect(manager.lifeReviveAd.canReviveThisRun, isTrue);
+    manager.lifeReviveAd.markReviveUsedForTesting();
+    expect(manager.lifeReviveAd.hasRevivedThisRun, isTrue);
+    expect(manager.lifeReviveAd.canReviveThisRun, isFalse);
+    manager.lifeReviveAd.resetRunLimit();
+    expect(manager.lifeReviveAd.canReviveThisRun, isTrue);
+
+    // Level completion interstitial fires on every 3rd distinct completed level
+    expect(
+      manager.levelUpInterstitial.registerCompletedLevelAndCheckEligibility(1),
+      isFalse,
+    );
+    // Re-evaluating the same completed level never double-counts
+    expect(
+      manager.levelUpInterstitial.registerCompletedLevelAndCheckEligibility(1),
+      isFalse,
+    );
+    expect(
+      manager.levelUpInterstitial.registerCompletedLevelAndCheckEligibility(2),
+      isFalse,
+    );
+    expect(
+      manager.levelUpInterstitial.registerCompletedLevelAndCheckEligibility(3),
+      isTrue,
+    );
+
+    // Recent rewarded ad suppresses an immediate interstitial transition
+    manager.markRewardedAdCompleted();
+    expect(manager.wasRewardedRecentlyShown(), isTrue);
+    expect(
+      manager.levelUpInterstitial.registerCompletedLevelAndCheckEligibility(4),
+      isFalse,
+    );
+    expect(
+      manager.levelUpInterstitial.registerCompletedLevelAndCheckEligibility(5),
+      isFalse,
+    );
+    expect(
+      manager.levelUpInterstitial.registerCompletedLevelAndCheckEligibility(6),
+      isFalse,
+    );
+
+    manager.dispose();
+  });
+
+  testWidgets(
+      'RewardedAdButton renders Title Case unavailable state for Diamond and Revive placements',
+      (WidgetTester tester) async {
+    final AdsManager manager = AdsManager();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              RewardedAdButton(
+                placement: RewardedAdPlacement.diamond,
+                adsManager: manager,
+              ),
+              RewardedAdButton(
+                placement: RewardedAdPlacement.revive,
+                adsManager: manager,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    await tester.pump();
+    expect(find.text('Ad Unavailable'), findsNWidgets(2));
+    manager.dispose();
   });
 }
