@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'game/flappy_game_screen.dart';
@@ -6,6 +8,14 @@ import 'game/splash_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  FlutterError.onError = (FlutterErrorDetails details) {
+    FlutterError.presentError(details);
+    debugPrint('FlutterError: ${details.exceptionAsString()}');
+  };
+  PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+    debugPrint('Unhandled error: $error\n$stack');
+    return true;
+  };
   runApp(const FlappyBirdApp());
 }
 
@@ -39,7 +49,7 @@ class _FlappyBirdAppState extends State<FlappyBirdApp> {
             ? SplashScreen(
                 key: const ValueKey('splash_3d_screen'),
                 onComplete: (SplashBootPayload payload) {
-                  if (!mounted) return;
+                  if (!mounted || _bootPayload != null) return;
                   setState(() {
                     _bootPayload = payload;
                   });

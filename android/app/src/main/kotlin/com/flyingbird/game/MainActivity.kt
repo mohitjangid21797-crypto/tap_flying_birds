@@ -10,15 +10,15 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 class MainActivity : FlutterActivity() {
-    private var soundPool: SoundPool? = null
+    @Volatile private var soundPool: SoundPool? = null
     private val soundIds = ConcurrentHashMap<String, Int>()
     private val loadedIds = ConcurrentHashMap.newKeySet<Int>()
-    private var bgmFile: File? = null
+    @Volatile private var bgmFile: File? = null
     private var bgmPlayer: MediaPlayer? = null
-    private var isMuted = false
-    private var isSfxEnabled = true
-    private var bgmRequested = false
-    private var appInForeground = true
+    @Volatile private var isMuted = false
+    @Volatile private var isSfxEnabled = true
+    @Volatile private var bgmRequested = false
+    @Volatile private var appInForeground = true
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -28,79 +28,94 @@ class MainActivity : FlutterActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             "com.flyingbird.game/sfx"
         ).setMethodCallHandler { call, result ->
-            when (call.method) {
-                "preload" -> {
-                    val map = call.arguments as? Map<*, *>
-                    if (map != null) {
-                        preloadSounds(map)
+            try {
+                when (call.method) {
+                    "preload" -> {
+                        val map = call.arguments as? Map<*, *>
+                        if (map != null) {
+                            val copy = HashMap<String, ByteArray>()
+                            for ((rawKey, rawVal) in map) {
+                                val name = rawKey as? String ?: continue
+                                val bytes = rawVal as? ByteArray ?: continue
+                                copy[name] = bytes
+                            }
+                            if (copy.isNotEmpty()) {
+                                Thread { preloadSounds(copy) }.start()
+                            }
+                        }
+                        result.success(true)
                     }
-                    result.success(true)
+                    "play" -> {
+                        val name = call.argument<String>("name") ?: ""
+                        val volume = ((call.argument<Number>("volume")?.toFloat()) ?: 1.0f)
+                            .coerceIn(0f, 1f)
+                        val rate = ((call.argument<Number>("rate")?.toFloat()) ?: 1.0f)
+                            .coerceIn(0.5f, 2.0f)
+                        playSfx(name, volume, rate)
+                        result.success(null)
+                    }
+                    "startBgm" -> {
+                        bgmRequested = true
+                        syncBgmPlayback()
+                        result.success(null)
+                    }
+                    "pauseBgm" -> {
+                        bgmRequested = false
+                        syncBgmPlayback()
+                        result.success(null)
+                    }
+                    "stopBgm" -> {
+                        bgmRequested = false
+                        syncBgmPlayback(resetPosition = true)
+                        result.success(null)
+                    }
+                    "setMuted" -> {
+                        isMuted = call.argument<Boolean>("muted") ?: false
+                        syncBgmPlayback()
+                        result.success(null)
+                    }
+                    "setSfxEnabled" -> {
+                        isSfxEnabled = call.argument<Boolean>("enabled") ?: true
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
                 }
-                "play" -> {
-                    val name = call.argument<String>("name") ?: ""
-                    val volume = (call.argument<Double>("volume") ?: 1.0)
-                        .toFloat()
-                        .coerceIn(0f, 1f)
-                    val rate = (call.argument<Double>("rate") ?: 1.0)
-                        .toFloat()
-                        .coerceIn(0.5f, 2.0f)
-                    playSfx(name, volume, rate)
+            } catch (_: Throwable) {
+                try {
                     result.success(null)
+                } catch (_: Throwable) {
                 }
-                "startBgm" -> {
-                    bgmRequested = true
-                    syncBgmPlayback()
-                    result.success(null)
-                }
-                "pauseBgm" -> {
-                    bgmRequested = false
-                    syncBgmPlayback()
-                    result.success(null)
-                }
-                "stopBgm" -> {
-                    bgmRequested = false
-                    syncBgmPlayback(resetPosition = true)
-                    result.success(null)
-                }
-                "setMuted" -> {
-                    isMuted = call.argument<Boolean>("muted") ?: false
-                    syncBgmPlayback()
-                    result.success(null)
-                }
-                "setSfxEnabled" -> {
-                    isSfxEnabled = call.argument<Boolean>("enabled") ?: true
-                    result.success(null)
-                }
-                else -> result.notImplemented()
             }
         }
     }
 
     private fun ensureSoundPool() {
         if (soundPool != null) return
-        val attrs = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_GAME)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build()
-        soundPool = SoundPool.Builder()
-            .setMaxStreams(10)
-            .setAudioAttributes(attrs)
-            .build()
-            .apply {
-                setOnLoadCompleteListener { _, sampleId, status ->
-                    if (status == 0) {
-                        loadedIds.add(sampleId)
+        try {
+            val attrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            soundPool = SoundPool.Builder()
+                .setMaxStreams(10)
+                .setAudioAttributes(attrs)
+                .build()
+                .apply {
+                    setOnLoadCompleteListener { _, sampleId, status ->
+                        if (status == 0) {
+                            loadedIds.add(sampleId)
+                        }
                     }
                 }
-            }
+        } catch (_: Throwable) {
+            soundPool = null
+        }
     }
 
-    private fun preloadSounds(map: Map<*, *>) {
+    private fun preloadSounds(map: Map<String, ByteArray>) {
         ensureSoundPool()
         val pool = soundPool ?: return
-        for ((rawKey, rawVal) in map) {
-            val name = rawKey as? String ?: continue
-            val bytes = rawVal as? ByteArray ?: continue
+        for ((name, bytes) in map) {
             try {
                 val outFile = File(cacheDir, "sfx_$name.wav")
                 outFile.writeBytes(bytes)
@@ -122,10 +137,13 @@ class MainActivity : FlutterActivity() {
 
     private fun playSfx(name: String, volume: Float, rate: Float) {
         if (isMuted || !isSfxEnabled) return
-        val pool = soundPool ?: return
-        val id = soundIds[name] ?: return
-        if (loadedIds.contains(id) || id != 0) {
-            pool.play(id, volume, volume, 1, 0, rate)
+        try {
+            val pool = soundPool ?: return
+            val id = soundIds[name] ?: return
+            if (loadedIds.contains(id) || id != 0) {
+                pool.play(id, volume, volume, 1, 0, rate)
+            }
+        } catch (_: Throwable) {
         }
     }
 

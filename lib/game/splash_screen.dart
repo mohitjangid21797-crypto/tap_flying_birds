@@ -64,11 +64,15 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
-    final String? savedQuality = _sfx.loadGraphicsQuality();
-    if (savedQuality == GraphicsQuality.low.name) {
-      _qualityScale = GraphicsQuality.low.particleScale;
-    } else if (savedQuality == GraphicsQuality.medium.name) {
-      _qualityScale = GraphicsQuality.medium.particleScale;
+    try {
+      final String? savedQuality = _sfx.loadGraphicsQuality();
+      if (savedQuality == GraphicsQuality.low.name) {
+        _qualityScale = GraphicsQuality.low.particleScale;
+      } else if (savedQuality == GraphicsQuality.medium.name) {
+        _qualityScale = GraphicsQuality.medium.particleScale;
+      }
+    } catch (_) {
+      _qualityScale = 1.0;
     }
     _ticker = createTicker(_onTick)..start();
   }
@@ -585,6 +589,7 @@ class _Splash3DScenePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
     final double w = size.width;
     final double h = size.height;
     final double cx = w * 0.5;
