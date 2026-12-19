@@ -5,15 +5,22 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'ad_config.dart';
 
-/// Manages the dedicated interstitial ad displayed at eligible level
-/// transitions (initially every 3 completed levels).
+/// Manages the strictly NON-REWARDED interstitial ad displayed at eligible
+/// level transitions (every N completed levels + time cooldown).
+///
+/// Never attach player rewards to this class — Google AdMob policy prohibits
+/// incentivized interstitials. Use [DiamondRewardedAds] (`levelUpBonusAd`) for
+/// optional rewarded bonus ads after completing a level.
 class LevelUpInterstitial extends ChangeNotifier {
   LevelUpInterstitial(
     this._coordinator, {
     int levelFrequency = AdConfig.defaultInterstitialLevelInterval,
-  }) : _levelFrequency = levelFrequency < 1 ? 1 : levelFrequency;
+    Duration minCooldown = AdConfig.minInterstitialCooldown,
+  })  : _levelFrequency = levelFrequency < 1 ? 1 : levelFrequency,
+        _minCooldown = minCooldown;
 
   final AdsCoordinator _coordinator;
+  final Duration _minCooldown;
 
   int _levelFrequency;
   InterstitialAd? _ad;
@@ -21,6 +28,7 @@ class LevelUpInterstitial extends ChangeNotifier {
   bool _loading = false;
   bool _showing = false;
   bool _disposed = false;
+  DateTime? _lastShownAt;
 
   int _completedLevelsSinceLastAd = 0;
   final Set<int> _handledCompletedLevels = <int>{};
@@ -28,13 +36,19 @@ class LevelUpInterstitial extends ChangeNotifier {
   int get levelFrequency => _levelFrequency;
   set levelFrequency(int value) {
     _levelFrequency = value < 1 ? 1 : value;
-    notifyListeners();
+    _safeNotify();
   }
 
   bool get isReady => _ad != null && !_showing;
   bool get isLoading => _loading;
   bool get isShowing => _showing;
   int get completedLevelsSinceLastAd => _completedLevelsSinceLastAd;
+
+  bool get isOnTimeCooldown {
+    final DateTime? last = _lastShownAt;
+    if (last == null) return false;
+    return DateTime.now().difference(last) < _minCooldown;
+  }
 
   String get _adUnitId => AdConfig.levelInterstitialAdUnitId;
 
@@ -115,8 +129,8 @@ class LevelUpInterstitial extends ChangeNotifier {
     }
   }
 
-  /// Evaluates whether [completedLevel] is eligible for an interstitial break.
-  /// Guarantees each completed level is only counted once.
+  /// Evaluates whether [completedLevel] is eligible for a non-rewarded
+  /// interstitial break. Guarantees each completed level is only counted once.
   bool registerCompletedLevelAndCheckEligibility(int completedLevel) {
     if (completedLevel <= 0) return false;
     if (_handledCompletedLevels.contains(completedLevel)) {
@@ -128,15 +142,18 @@ class LevelUpInterstitial extends ChangeNotifier {
     if (_completedLevelsSinceLastAd < _levelFrequency) {
       return false;
     }
+    if (isOnTimeCooldown) {
+      return false;
+    }
     if (_coordinator.wasRewardedRecentlyShown()) {
       return false;
     }
     return true;
   }
 
-  /// Shows a preloaded interstitial at a natural break after level completion,
-  /// only if [completedLevel] meets the frequency & non-duplication rules.
-  /// Always resolves cleanly so progression continues even if unavailable.
+  /// Shows a preloaded non-rewarded interstitial at a natural break after
+  /// level completion, only if [completedLevel] meets frequency, cooldown, and
+  /// non-duplication rules. Always resolves cleanly so progression continues.
   Future<bool> maybeShowAfterLevelCompletion(int completedLevel) async {
     if (_disposed || _showing) return false;
 
@@ -191,10 +208,15 @@ class LevelUpInterstitial extends ChangeNotifier {
     ad.fullScreenContentCallback = FullScreenContentCallback<InterstitialAd>(
       onAdShowedFullScreenContent: (InterstitialAd _) {
         didShow = true;
+        _lastShownAt = DateTime.now();
+        debugPrint('[AdInterstitial:LevelUp] onAdShowed');
       },
-      onAdDismissedFullScreenContent: (InterstitialAd _) => finish(),
+      onAdDismissedFullScreenContent: (InterstitialAd _) {
+        debugPrint('[AdInterstitial:LevelUp] onAdDismissed');
+        finish();
+      },
       onAdFailedToShowFullScreenContent: (InterstitialAd _, AdError error) {
-        debugPrint('LevelUpInterstitial show failed: $error');
+        debugPrint('[AdInterstitial:LevelUp] onAdFailedToShow ($error)');
         finish();
       },
     );
@@ -202,7 +224,7 @@ class LevelUpInterstitial extends ChangeNotifier {
     try {
       await ad.show();
     } catch (e) {
-      debugPrint('LevelUpInterstitial show exception: $e');
+      debugPrint('[AdInterstitial:LevelUp] show exception: $e');
       finish();
     }
 

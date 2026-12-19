@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../ads/ads_manager.dart';
@@ -58,6 +59,7 @@ class StoreScreen extends StatefulWidget {
     this.onExchangeCoinsForDiamond,
     this.adsManager,
     this.onWatchAdForDiamond,
+    this.diamondsListenable,
   });
 
   final StoreTab initialTab;
@@ -74,7 +76,8 @@ class StoreScreen extends StatefulWidget {
   final GraphicsQuality graphicsQuality;
   final Future<CoinExchangeResult> Function()? onExchangeCoinsForDiamond;
   final AdsManager? adsManager;
-  final Future<int> Function()? onWatchAdForDiamond;
+  final Future<int> Function(int amount)? onWatchAdForDiamond;
+  final ValueListenable<int>? diamondsListenable;
 
   @override
   State<StoreScreen> createState() => _StoreScreenState();
@@ -113,11 +116,33 @@ class _StoreScreenState extends State<StoreScreen>
     _currentMap = widget.selectedMap;
     _currentBird = widget.selectedBird;
     _currentPremiumSkin = widget.selectedPremiumSkin;
-    _diamonds = widget.diamonds;
+    _diamonds = widget.diamondsListenable?.value ?? widget.diamonds;
     _goldenCoins = widget.goldenCoins;
     _unlockedMaps = List<String>.from(widget.unlockedMaps);
     _purchasedBirds = List<String>.from(widget.purchasedBirds);
     _birdUpgrades = Map<String, int>.from(widget.birdUpgrades);
+    widget.diamondsListenable?.addListener(_handleExternalDiamondsChanged);
+  }
+
+  void _handleExternalDiamondsChanged() {
+    final int next = widget.diamondsListenable?.value ?? _diamonds;
+    if (!mounted || next == _diamonds) return;
+    setState(() {
+      _diamonds = next;
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant StoreScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.diamondsListenable != widget.diamondsListenable) {
+      oldWidget.diamondsListenable?.removeListener(_handleExternalDiamondsChanged);
+      widget.diamondsListenable?.addListener(_handleExternalDiamondsChanged);
+      final int? authoritative = widget.diamondsListenable?.value;
+      if (authoritative != null && authoritative != _diamonds) {
+        _diamonds = authoritative;
+      }
+    }
   }
 
   @override
@@ -132,6 +157,7 @@ class _StoreScreenState extends State<StoreScreen>
 
   @override
   void dispose() {
+    widget.diamondsListenable?.removeListener(_handleExternalDiamondsChanged);
     _previewController.dispose();
     super.dispose();
   }
@@ -894,8 +920,14 @@ class _StoreScreenState extends State<StoreScreen>
         .toList();
     final BirdSkin recommended = _currentMap.recommendedBird;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFEEF7FF),
+    return PopScope<StoreResult>(
+      canPop: false,
+      onPopInvokedWithResult: (bool didPop, StoreResult? result) {
+        if (didPop) return;
+        Navigator.of(context).pop(_buildResult());
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFEEF7FF),
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -1224,24 +1256,31 @@ class _StoreScreenState extends State<StoreScreen>
                         height: 42,
                         enableSheen:
                             widget.graphicsQuality != GraphicsQuality.low,
-                        onGrantDiamond: () async {
+                        onGrantDiamonds: (int amount) async {
                           final int updatedDiamonds =
                               widget.onWatchAdForDiamond != null
-                                  ? await widget.onWatchAdForDiamond!()
-                                  : _diamonds + 1;
+                                  ? await widget.onWatchAdForDiamond!(amount)
+                                  : _diamonds + amount;
                           widget.sfx?.play(GameSfx.milestone);
                           if (!mounted) return;
                           setState(() {
                             _diamonds = updatedDiamonds;
-                            _feedbackText = 'Diamond Earned';
+                            _feedbackText = '+$amount Diamonds Earned';
                             _feedbackIsError = false;
                           });
                         },
                         onDiamondOutcome: (DiamondAdOutcome outcome) {
-                          if (!mounted || outcome.earned) return;
+                          if (!mounted) return;
                           setState(() {
-                            _feedbackText = outcome.message;
-                            _feedbackIsError = true;
+                            if (outcome.earned) {
+                              _diamonds =
+                                  widget.diamondsListenable?.value ?? _diamonds;
+                              _feedbackText = outcome.message;
+                              _feedbackIsError = false;
+                            } else {
+                              _feedbackText = outcome.message;
+                              _feedbackIsError = true;
+                            }
                           });
                         },
                       ),
@@ -1544,6 +1583,7 @@ class _StoreScreenState extends State<StoreScreen>
             ),
           ),
         ],
+      ),
       ),
     );
   }

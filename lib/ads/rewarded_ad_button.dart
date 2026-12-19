@@ -6,20 +6,28 @@ import '../game/diamond_icon.dart';
 import '../game/game_config.dart';
 import '../game/heart_icon.dart';
 import '../game/ui_3d.dart';
+import 'ad_config.dart';
 import 'ads_manager.dart';
 import 'life_revive_ad.dart';
 import 'rewarded_ads.dart';
 
-enum RewardedAdPlacement { diamond, revive }
+enum RewardedAdPlacement { diamond, revive, levelBonus }
 
 /// Reusable rounded Title Case button matching Tap Flying Bird's blue, gold,
-/// and white 3D UI for both Diamond rewards and One-Life Revives.
+/// and white 3D UI for Store 5-Diamond rewards, One-Life Revives, and optional
+/// Level-Up Bonus Rewarded Ads.
+///
+/// Important: Reward execution (granting diamonds or reviving the bird) happens
+/// directly inside [DiamondRewardedAds] / [LifeReviveAd] and is NEVER gated
+/// behind this widget's `mounted` check. `mounted` only guards optional UI
+/// feedback after settlement completes.
 class RewardedAdButton extends StatefulWidget {
   const RewardedAdButton({
     super.key,
     required this.placement,
     required this.adsManager,
-    this.onGrantDiamond,
+    this.onGrantDiamonds,
+    this.onReviveEarned,
     this.onDiamondOutcome,
     this.onReviveOutcome,
     this.height = 46.0,
@@ -29,13 +37,19 @@ class RewardedAdButton extends StatefulWidget {
   final RewardedAdPlacement placement;
   final AdsManager adsManager;
 
-  /// Invoked when the Diamond rewarded ad earns a reward (must add & persist 1 Diamond).
-  final FutureOr<void> Function()? onGrantDiamond;
+  /// Invoked directly inside settlement when the rewarded ad earns Diamonds
+  /// (5 in Store, 2 for optional Level-Up bonus). Falls back to the game-level
+  /// handler registered on [AdsManager] when omitted.
+  final FutureOr<void> Function(int amount)? onGrantDiamonds;
 
-  /// Optional callback notified after the Diamond ad closes.
+  /// Invoked directly inside settlement when the revive ad earns a revive.
+  /// Falls back to the game-level handler registered on [AdsManager].
+  final FutureOr<void> Function()? onReviveEarned;
+
+  /// Optional UI callback notified after the Diamond / Bonus ad settles.
   final ValueChanged<DiamondAdOutcome>? onDiamondOutcome;
 
-  /// Optional callback notified after the Revive ad closes.
+  /// Optional UI callback notified after the Revive ad settles.
   final ValueChanged<LifeReviveOutcome>? onReviveOutcome;
 
   final double height;
@@ -48,24 +62,46 @@ class RewardedAdButton extends StatefulWidget {
 class _RewardedAdButtonState extends State<RewardedAdButton> {
   bool _tapInProgress = false;
 
+  DiamondRewardedAds get _diamondController =>
+      widget.placement == RewardedAdPlacement.levelBonus
+          ? widget.adsManager.levelUpBonusAd
+          : widget.adsManager.diamondRewardedAds;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (widget.placement == RewardedAdPlacement.revive) {
+        widget.adsManager.lifeReviveAd.load();
+      } else {
+        _diamondController.load();
+      }
+    });
+  }
+
   Future<void> _handlePressed() async {
     if (_tapInProgress || widget.adsManager.isFullScreenAdShowing) return;
     setState(() => _tapInProgress = true);
     try {
-      if (widget.placement == RewardedAdPlacement.diamond) {
+      if (widget.placement == RewardedAdPlacement.revive) {
+        // Settlement invokes widget.onReviveEarned (or AdsManager's game-level
+        // handler) directly, completely independent of this widget's `mounted`.
+        final LifeReviveOutcome outcome =
+            await widget.adsManager.lifeReviveAd.showForRevive(
+          onReviveEarned: widget.onReviveEarned,
+        );
+        if (!mounted) return;
+        widget.onReviveOutcome?.call(outcome);
+      } else {
+        // Settlement invokes widget.onGrantDiamonds (or AdsManager's game-level
+        // handler) directly, completely independent of this widget's `mounted`.
         final DiamondAdOutcome outcome =
-            await widget.adsManager.diamondRewardedAds.showForDiamondReward(
-          onGrantDiamond: () async {
-            await widget.onGrantDiamond?.call();
-          },
+            await _diamondController.showForDiamondReward(
+          onGrantDiamonds: widget.onGrantDiamonds,
         );
         if (!mounted) return;
         widget.onDiamondOutcome?.call(outcome);
-      } else {
-        final LifeReviveOutcome outcome =
-            await widget.adsManager.lifeReviveAd.showForRevive();
-        if (!mounted) return;
-        widget.onReviveOutcome?.call(outcome);
       }
     } finally {
       if (mounted) {
@@ -76,15 +112,17 @@ class _RewardedAdButtonState extends State<RewardedAdButton> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isDiamond = widget.placement == RewardedAdPlacement.diamond;
-    final Listenable targetListenable = isDiamond
+    final bool isRevive = widget.placement == RewardedAdPlacement.revive;
+    final bool isLevelBonus =
+        widget.placement == RewardedAdPlacement.levelBonus;
+    final Listenable targetListenable = isRevive
         ? Listenable.merge(<Listenable>[
             widget.adsManager,
-            widget.adsManager.diamondRewardedAds,
+            widget.adsManager.lifeReviveAd,
           ])
         : Listenable.merge(<Listenable>[
             widget.adsManager,
-            widget.adsManager.lifeReviveAd,
+            _diamondController,
           ]);
 
     return ListenableBuilder(
@@ -92,17 +130,17 @@ class _RewardedAdButtonState extends State<RewardedAdButton> {
       builder: (BuildContext context, Widget? _) {
         final bool isShowing = widget.adsManager.isFullScreenAdShowing ||
             _tapInProgress ||
-            (isDiamond
-                ? widget.adsManager.diamondRewardedAds.isShowing
-                : widget.adsManager.lifeReviveAd.isShowing);
+            (isRevive
+                ? widget.adsManager.lifeReviveAd.isShowing
+                : _diamondController.isShowing);
 
-        final bool isLoading = isDiamond
-            ? widget.adsManager.diamondRewardedAds.isLoading
-            : widget.adsManager.lifeReviveAd.isLoading;
+        final bool isLoading = isRevive
+            ? widget.adsManager.lifeReviveAd.isLoading
+            : _diamondController.isLoading;
 
-        final bool isReady = isDiamond
-            ? widget.adsManager.diamondRewardedAds.isReady
-            : widget.adsManager.lifeReviveAd.isReady;
+        final bool isReady = isRevive
+            ? widget.adsManager.lifeReviveAd.isReady
+            : _diamondController.isReady;
 
         final bool enabled = isReady && !isShowing;
 
@@ -111,8 +149,13 @@ class _RewardedAdButtonState extends State<RewardedAdButton> {
           label = 'Loading Ad';
         } else if (!isReady) {
           label = 'Ad Unavailable';
+        } else if (isRevive) {
+          label = 'Watch Ad To Revive';
+        } else if (isLevelBonus) {
+          label = 'Watch Ad For Bonus Reward';
         } else {
-          label = isDiamond ? 'Watch Ad For 1 Diamond' : 'Watch Ad To Revive';
+          label =
+              'Watch Ad For ${AdConfig.diamondAdRewardAmount} Diamonds';
         }
 
         final Color topColor;
@@ -125,16 +168,21 @@ class _RewardedAdButtonState extends State<RewardedAdButton> {
           baseColor = const Color(0xFFE2E8F0);
           shadowColor = const Color(0xFFCBD5E1);
           textColor = const Color(0xFF64748B);
-        } else if (isDiamond) {
-          topColor = const Color(0xFF38BDF8);
-          baseColor = const Color(0xFF0284C7);
-          shadowColor = const Color(0xFF0369A1);
-          textColor = Colors.white;
-        } else {
+        } else if (isRevive) {
           topColor = const Color(0xFFFDE047);
           baseColor = GameColors.coinGold;
           shadowColor = const Color(0xFFB45309);
           textColor = GameColors.brandNavy;
+        } else if (isLevelBonus) {
+          topColor = const Color(0xFF4ADE80);
+          baseColor = const Color(0xFF16A34A);
+          shadowColor = const Color(0xFF15803D);
+          textColor = Colors.white;
+        } else {
+          topColor = const Color(0xFF38BDF8);
+          baseColor = const Color(0xFF0284C7);
+          shadowColor = const Color(0xFF0369A1);
+          textColor = Colors.white;
         }
 
         return TactileButton3D(
@@ -148,9 +196,9 @@ class _RewardedAdButtonState extends State<RewardedAdButton> {
               : Icons.play_circle_fill_rounded,
           trailing: !enabled
               ? null
-              : (isDiamond
-                  ? const DiamondIcon(size: 14)
-                  : const HeartIcon(size: 14, filled: true)),
+              : (isRevive
+                  ? const HeartIcon(size: 14, filled: true)
+                  : const DiamondIcon(size: 14)),
           height: widget.height,
           borderRadius: 14,
           fontSize: 13,

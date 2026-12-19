@@ -5,9 +5,11 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../ads/ad_config.dart';
 import '../ads/ads_manager.dart';
 import '../ads/life_revive_ad.dart';
 import '../ads/rewarded_ad_button.dart';
+import '../ads/rewarded_ads.dart';
 import 'bird_shop.dart';
 import 'coin_icon.dart';
 import 'diamond_icon.dart';
@@ -63,9 +65,11 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
 
   PremiumBirdSkin? _selectedPremiumSkin;
   int _diamonds = 0;
+  final ValueNotifier<int> _diamondsNotifier = ValueNotifier<int>(0);
   int _totalDiamondsCollected = 0;
   int _totalPillars = 0;
   int _claimedPillarMilestones = 0;
+  List<int> _claimedLevelRewards = <int>[];
   bool _isExchangingCoins = false;
   String? _coinsModalExchangeMessage;
   bool _coinsModalExchangeIsError = false;
@@ -171,6 +175,9 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
   String? _reviveStatusMessage;
   int? _completedLevelPending;
   int? _nextLevelPending;
+  LevelUpRewardResult? _pendingLevelReward;
+  String? _levelBonusStatusMessage;
+  bool _levelBonusClaimedForPending = false;
   bool _continuingLevelTransition = false;
 
   double _gameOverCooldown = 0.0;
@@ -214,6 +221,7 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
       totalDistance: _totalDistance,
       totalPillars: _totalPillars,
       claimedPillarMilestones: _claimedPillarMilestones,
+      claimedLevelRewards: _claimedLevelRewards,
       totalDiamondsCollected: _totalDiamondsCollected,
       diamonds: _diamonds,
       goldenCoins: _goldenCoins,
@@ -247,7 +255,9 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
     _totalDistance = saved.totalDistance;
     _totalPillars = saved.totalPillars;
     _claimedPillarMilestones = saved.claimedPillarMilestones;
+    _claimedLevelRewards = List<int>.from(saved.claimedLevelRewards);
     _totalDiamondsCollected = saved.totalDiamondsCollected;
+    _diamondsNotifier.value = _diamonds;
     _goldenCoins = saved.goldenCoins;
     _totalLifelinesUsed = saved.totalLifelinesUsed;
     _lifelinesToReachLevel = saved.lifelinesToReachLevel;
@@ -267,9 +277,11 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
     _totalDistance = snap.totalDistance;
     _totalPillars = snap.totalPillars;
     _claimedPillarMilestones = snap.claimedPillarMilestones;
+    _claimedLevelRewards = List<int>.from(snap.claimedLevelRewards);
     _currentLevel = snap.currentLevel;
     _highestLevel = snap.highestLevel;
     _diamonds = snap.diamonds;
+    _diamondsNotifier.value = snap.diamonds;
     _totalDiamondsCollected = snap.totalDiamondsCollected;
     _goldenCoins = snap.goldenCoins;
     _totalLifelinesUsed = snap.totalLifelinesUsed;
@@ -329,6 +341,8 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
     _adsManager.setAudioPauseHook((bool adShowing) {
       _sfx.setPaused(adShowing || _phase == GamePhase.paused);
     });
+    _adsManager.setReviveHandler(_reviveFromGameOver);
+    _adsManager.setDiamondGrantHandler(_handleWatchAdForDiamond);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(_adsManager.initialize());
@@ -354,6 +368,9 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _adsManager.setAudioPauseHook(null);
+    _adsManager.setReviveHandler(null);
+    _adsManager.setDiamondGrantHandler(null);
+    _diamondsNotifier.dispose();
     _persistProgress(immediate: true);
     _progressStorage.flush();
     _sfx.dispose();
@@ -761,17 +778,20 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
     _diamonds += amount;
     _totalDiamondsCollected += amount;
     _diamondsEarnedRun += amount;
+    _diamondsNotifier.value = _diamonds;
     _persistProgress(immediate: true);
     _progressStorage.flush();
   }
 
-  Future<int> _handleWatchAdForDiamond() async {
+  Future<int> _handleWatchAdForDiamond([
+    int amount = AdConfig.diamondAdRewardAmount,
+  ]) async {
     if (mounted) {
       setState(() {
-        _awardDiamonds(1);
+        _awardDiamonds(amount);
       });
     } else {
-      _awardDiamonds(1);
+      _awardDiamonds(amount);
     }
     return _diamonds;
   }
@@ -784,7 +804,13 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
       });
       return;
     }
-    _reviveFromGameOver();
+    if (_phase == GamePhase.gameOver) {
+      _reviveFromGameOver();
+    } else if (_reviveStatusMessage != null) {
+      setState(() {
+        _reviveStatusMessage = null;
+      });
+    }
   }
 
   void _reviveFromGameOver() {
@@ -857,6 +883,9 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
     setState(() {
       _completedLevelPending = null;
       _nextLevelPending = null;
+      _pendingLevelReward = null;
+      _levelBonusStatusMessage = null;
+      _levelBonusClaimedForPending = false;
       _continuingLevelTransition = false;
       _pipes.removeWhere(
         (PipePair p) =>
@@ -1148,9 +1177,31 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
 
       final int newLevel = _playerLevel;
       if (newLevel > prevLevel) {
+        final LevelUpRewardResult rewardRes =
+            CoinProgression.grantLevelUpRewardOnce(
+          completedLevel: prevLevel,
+          goldenCoins: _goldenCoins,
+          diamonds: _diamonds,
+          claimedLevelRewards: _claimedLevelRewards,
+          coinsReward: AdConfig.guaranteedLevelUpCoins,
+          diamondsReward: AdConfig.guaranteedLevelUpDiamonds,
+        );
+        if (rewardRes.granted) {
+          _goldenCoins = rewardRes.goldenCoins;
+          _diamonds = rewardRes.diamonds;
+          _totalDiamondsCollected += rewardRes.diamondsAwarded;
+          _diamondsEarnedRun += rewardRes.diamondsAwarded;
+          _claimedLevelRewards = rewardRes.claimedLevelRewards;
+          _diamondsNotifier.value = _diamonds;
+          _persistProgress(immediate: true);
+          _progressStorage.flush();
+        }
         _lifelinesToReachLevel = _totalLifelinesUsed;
         _completedLevelPending = prevLevel;
         _nextLevelPending = newLevel;
+        _pendingLevelReward = rewardRes;
+        _levelBonusStatusMessage = null;
+        _levelBonusClaimedForPending = false;
         _continuingLevelTransition = false;
         _phase = GamePhase.paused;
         _sfx.setPaused(true);
@@ -1854,6 +1905,9 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
       _reviveStatusMessage = null;
       _completedLevelPending = null;
       _nextLevelPending = null;
+      _pendingLevelReward = null;
+      _levelBonusStatusMessage = null;
+      _levelBonusClaimedForPending = false;
       _continuingLevelTransition = false;
       _phase = GamePhase.ready;
       _score = 0;
@@ -1925,6 +1979,7 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
           onExchangeCoinsForDiamond: _handleExchangeCoinsForDiamond,
           adsManager: _adsManager,
           onWatchAdForDiamond: _handleWatchAdForDiamond,
+          diamondsListenable: _diamondsNotifier,
         ),
         transitionsBuilder: (_, Animation<double> anim, _, Widget child) {
           final Animation<double> curved = CurvedAnimation(
@@ -1961,6 +2016,7 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
       }
       setState(() {
         _diamonds = res.diamonds;
+        _diamondsNotifier.value = res.diamonds;
         _goldenCoins = res.goldenCoins;
         _unlockedMaps = res.unlockedMaps;
         _purchasedBirds = res.purchasedBirds;
@@ -4846,6 +4902,7 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
                       placement: RewardedAdPlacement.revive,
                       adsManager: _adsManager,
                       enableSheen: _graphicsQuality != GraphicsQuality.low,
+                      onReviveEarned: _reviveFromGameOver,
                       onReviveOutcome: _handleReviveOutcome,
                     ),
                   ),
@@ -4916,9 +4973,6 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
     final int completedLevel = _completedLevelPending ?? 1;
     final int nextLevel = _nextLevelPending ?? (completedLevel + 1);
     final String rankTitle = CoinProgression.rankTitleForLevel(nextLevel);
-    final bool interstitialNext =
-        _adsManager.levelUpInterstitial.completedLevelsSinceLastAd + 1 >=
-            _adsManager.levelUpInterstitial.levelFrequency;
 
     return Container(
       color: GameColors.brandNavy.withValues(alpha: 0.48),
@@ -5042,10 +5096,81 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
                         ),
                       ],
                     ),
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Level Reward',
+                          style: TextStyle(
+                            color: Color(0xFF475569),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          (_pendingLevelReward?.granted ?? false)
+                              ? '+${_pendingLevelReward!.coinsAwarded} Coins · +${_pendingLevelReward!.diamondsAwarded} Diamond'
+                              : 'Already Claimed',
+                          style: const TextStyle(
+                            color: Color(0xFF15803D),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
+              if (!_levelBonusClaimedForPending) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: RewardedAdButton(
+                    placement: RewardedAdPlacement.levelBonus,
+                    adsManager: _adsManager,
+                    height: 44,
+                    enableSheen: _graphicsQuality != GraphicsQuality.low,
+                    onGrantDiamonds: (int amount) async {
+                      await _handleWatchAdForDiamond(amount);
+                      if (!mounted) return;
+                      setState(() {
+                        _levelBonusClaimedForPending = true;
+                        _levelBonusStatusMessage =
+                            '+$amount Bonus Diamonds Earned';
+                      });
+                    },
+                    onDiamondOutcome: (DiamondAdOutcome outcome) {
+                      if (!mounted) return;
+                      setState(() {
+                        if (outcome.earned) {
+                          _levelBonusClaimedForPending = true;
+                          _levelBonusStatusMessage = outcome.message;
+                        } else {
+                          _levelBonusStatusMessage = outcome.message;
+                        }
+                      });
+                    },
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              if (_levelBonusStatusMessage != null) ...[
+                Text(
+                  _levelBonusStatusMessage!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: _levelBonusClaimedForPending
+                        ? const Color(0xFF15803D)
+                        : const Color(0xFF0369A1),
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              const SizedBox(height: 6),
               SizedBox(
                 width: double.infinity,
                 child: TactileButton3D(
@@ -5064,17 +5189,29 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
                       : _continueAfterLevelCompletion,
                 ),
               ),
-              if (interstitialNext && _adsManager.levelUpInterstitial.isReady) ...[
-                const SizedBox(height: 8),
-                const Text(
-                  'Short Ad Break Before Next Stage',
-                  style: TextStyle(
-                    color: Color(0xFF64748B),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
+              ListenableBuilder(
+                listenable: _adsManager.levelUpInterstitial,
+                builder: (BuildContext context, Widget? _) {
+                  final bool readyForBreak =
+                      _adsManager.levelUpInterstitial.completedLevelsSinceLastAd +
+                              1 >=
+                          _adsManager.levelUpInterstitial.levelFrequency &&
+                      _adsManager.levelUpInterstitial.isReady &&
+                      !_adsManager.wasRewardedRecentlyShown();
+                  if (!readyForBreak) return const SizedBox.shrink();
+                  return const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text(
+                      'Short Ad Break Before Next Stage',
+                      style: TextStyle(
+                        color: Color(0xFF64748B),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  );
+                },
+              ),
             ],
           ),
         ),

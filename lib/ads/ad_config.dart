@@ -32,19 +32,39 @@ class AdConfig {
     defaultValue: 'ca-app-pub-9835196661871352/5686072258',
   );
 
-  /// Default number of completed levels between interstitial ads.
+  /// Single source-of-truth reward amount for the Store rewarded ad.
+  static const int diamondAdRewardAmount = 5;
+
+  /// Guaranteed (ad-free) reward granted once per completed level.
+  static const int guaranteedLevelUpCoins = 20;
+  static const int guaranteedLevelUpDiamonds = 1;
+
+  /// Optional extra reward granted when the player finishes a RewardedAd
+  /// on the Level Complete screen.
+  static const int levelUpBonusAdDiamonds = 2;
+
+  /// Default number of completed levels between non-rewarded interstitial ads.
   static const int defaultInterstitialLevelInterval = 3;
+
+  /// Grace window after `onAdDismissedFullScreenContent` to accept a late
+  /// `onUserEarnedReward` callback on Android devices.
+  static const Duration rewardSettlementGraceWindow =
+      Duration(milliseconds: 500);
 
   /// Minimum cooldown between closing a rewarded ad and showing an interstitial.
   static const Duration postRewardedInterstitialCooldown = Duration(
     seconds: 20,
   );
 
+  /// Minimum time cooldown between two non-rewarded level-up interstitials.
+  static const Duration minInterstitialCooldown = Duration(seconds: 45);
+
   /// Whether Google Mobile Ads should run on the current platform.
   static bool get isAndroidSupported =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  /// Rewarded Ad Unit ID for "Watch Ad For 1 Diamond" in Store.
+  /// Rewarded Ad Unit ID for "Watch Ad For 5 Diamonds" in Store and optional
+  /// Level-Up bonus rewarded ad.
   /// Uses Google's official test ID in debug/profile builds.
   /// Never falls back to test IDs in release builds.
   static String get diamondRewardedAdUnitId {
@@ -60,7 +80,7 @@ class AdConfig {
     return testReviveRewardedAdUnitId;
   }
 
-  /// Interstitial Ad Unit ID shown at eligible level transitions.
+  /// Non-rewarded Interstitial Ad Unit ID shown at eligible level transitions.
   /// Uses Google's official test ID in debug/profile builds.
   /// Never falls back to test IDs in release builds.
   static String get levelInterstitialAdUnitId {
@@ -74,7 +94,7 @@ class AdConfig {
       levelInterstitialAdUnitId.isNotEmpty;
 }
 
-/// Coordination contract shared with all three ad placement controllers.
+/// Coordination contract shared with all ad placement controllers.
 abstract interface class AdsCoordinator {
   bool get canRequestAds;
   bool get isFullScreenAdShowing;

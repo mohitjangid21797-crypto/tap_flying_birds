@@ -4,39 +4,82 @@ import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'ad_config.dart';
+import 'rewarded_ad_settlement.dart';
 
 class DiamondAdOutcome {
   const DiamondAdOutcome({
     required this.earned,
+    required this.diamondsAwarded,
     required this.message,
   });
 
   final bool earned;
+  final int diamondsAwarded;
   final String message;
 }
 
-/// Manages the rewarded ad placement for earning 1 Diamond in the Store.
+typedef RewardedAdLoadFn = Future<RewardedAdHandle?> Function(String adUnitId);
+
+/// Manages a rewarded ad placement for earning Diamonds (5 in Store, 2 for
+/// optional Level-Up bonus).
+///
+/// Uses [RewardedAdSettlement] so rewards are never lost if
+/// `onAdDismissedFullScreenContent` arrives slightly before `onUserEarnedReward`,
+/// or if the triggering button widget unmounts mid-ad.
 class DiamondRewardedAds extends ChangeNotifier {
-  DiamondRewardedAds(this._coordinator);
+  DiamondRewardedAds(
+    this._coordinator, {
+    this.placementTag = 'Diamond',
+    this.rewardAmount = AdConfig.diamondAdRewardAmount,
+    this.graceWindow = AdConfig.rewardSettlementGraceWindow,
+    this.onEvent,
+    RewardedAdLoadFn? adLoader,
+  }) : _adLoader = adLoader;
 
   final AdsCoordinator _coordinator;
+  final String placementTag;
+  final int rewardAmount;
+  final Duration graceWindow;
+  final void Function(RewardedAdEvent event, [String? detail])? onEvent;
+  final RewardedAdLoadFn? _adLoader;
 
-  RewardedAd? _ad;
+  RewardedAdHandle? _ad;
+  FutureOr<int> Function(int amount)? _defaultGrantHandler;
   bool _enabled = false;
   bool _loading = false;
   bool _showing = false;
-  bool _processingReward = false;
   bool _disposed = false;
   String? _statusMessage;
 
-  bool get isReady => _ad != null && !_showing && !_processingReward;
+  bool get isReady => _ad != null && !_showing;
   bool get isLoading => _loading;
-  bool get isShowing => _showing || _processingReward;
+  bool get isShowing => _showing;
   bool get isUnavailable =>
       !_loading && _ad == null && !isShowing && (!_enabled || _statusMessage != null);
   String? get statusMessage => _statusMessage;
 
   String get _adUnitId => AdConfig.diamondRewardedAdUnitId;
+
+  String get _earnedMessage => rewardAmount == 1
+      ? '+1 Diamond Earned'
+      : '+$rewardAmount Diamonds Earned';
+
+  /// Registers a direct game-level grant handler so rewards execute and persist
+  /// even if the Store button widget rebuilds or unmounts while the ad closes.
+  void setDefaultGrantHandler(FutureOr<int> Function(int amount)? handler) {
+    _defaultGrantHandler = handler;
+  }
+
+  /// Injects a fake ad handle in unit tests and enables the placement.
+  @visibleForTesting
+  void setPreloadedAdForTesting(RewardedAdHandle handle) {
+    _ad?.dispose();
+    _ad = handle;
+    _enabled = true;
+    _loading = false;
+    _statusMessage = null;
+    _safeNotify();
+  }
 
   void _safeNotify() {
     if (!_disposed) {
@@ -44,20 +87,20 @@ class DiamondRewardedAds extends ChangeNotifier {
     }
   }
 
-  /// Enables and preloads the diamond rewarded placement once SDK + UMP consent are ready.
+  /// Enables and preloads the rewarded placement once SDK + UMP consent are ready.
   void enableAndPreload() {
     if (_disposed) return;
-    if (!AdConfig.isAndroidSupported) {
+    if (_adLoader == null && !AdConfig.isAndroidSupported) {
       _enabled = false;
       _statusMessage = 'Ad Unavailable';
       _safeNotify();
       return;
     }
-    if (_adUnitId.isEmpty) {
+    if (_adLoader == null && _adUnitId.isEmpty) {
       _enabled = false;
       _statusMessage = 'Ad Unavailable';
       debugPrint(
-        'DiamondRewardedAds: ADMOB_DIAMOND_REWARDED_ID is missing in release mode.',
+        'DiamondRewardedAds($placementTag): ADMOB_DIAMOND_REWARDED_ID is missing in release mode.',
       );
       _safeNotify();
       return;
@@ -83,13 +126,44 @@ class DiamondRewardedAds extends ChangeNotifier {
         _loading ||
         _showing ||
         _ad != null ||
-        _adUnitId.isEmpty) {
+        (_adLoader == null && _adUnitId.isEmpty)) {
       return;
     }
 
     _loading = true;
     _statusMessage = null;
     _safeNotify();
+
+    final RewardedAdLoadFn? customLoader = _adLoader;
+    if (customLoader != null) {
+      unawaited(
+        customLoader(_adUnitId).then(
+          (RewardedAdHandle? handle) {
+            _loading = false;
+            if (_disposed) {
+              handle?.dispose();
+              return;
+            }
+            if (handle == null) {
+              _ad = null;
+              _statusMessage = 'Ad Unavailable';
+            } else {
+              _ad = handle;
+              _statusMessage = null;
+            }
+            _safeNotify();
+          },
+          onError: (Object error) {
+            _loading = false;
+            _ad = null;
+            _statusMessage = 'Ad Unavailable';
+            debugPrint('DiamondRewardedAds($placementTag) loader error: $error');
+            _safeNotify();
+          },
+        ),
+      );
+      return;
+    }
 
     try {
       RewardedAd.load(
@@ -102,7 +176,7 @@ class DiamondRewardedAds extends ChangeNotifier {
               ad.dispose();
               return;
             }
-            _ad = ad;
+            _ad = GoogleRewardedAdHandle(ad);
             _statusMessage = null;
             _safeNotify();
           },
@@ -110,7 +184,7 @@ class DiamondRewardedAds extends ChangeNotifier {
             _loading = false;
             _ad = null;
             _statusMessage = 'Ad Unavailable';
-            debugPrint('DiamondRewardedAds load failed: $error');
+            debugPrint('DiamondRewardedAds($placementTag) load failed: $error');
             _safeNotify();
           },
         ),
@@ -119,37 +193,42 @@ class DiamondRewardedAds extends ChangeNotifier {
       _loading = false;
       _ad = null;
       _statusMessage = 'Ad Unavailable';
-      debugPrint('DiamondRewardedAds load exception: $e');
+      debugPrint('DiamondRewardedAds($placementTag) load exception: $e');
       _safeNotify();
     }
   }
 
-  /// Voluntarily shows a preloaded rewarded ad and invokes [onGrantDiamond]
-  /// strictly when `onUserEarnedReward` fires (at most once per ad).
+  /// Voluntarily shows a preloaded rewarded ad and invokes [onGrantDiamonds]
+  /// (falling back to the registered game-level default handler) strictly when
+  /// `onUserEarnedReward` fires — at most once per ad, never gated on widget
+  /// `mounted` state.
   Future<DiamondAdOutcome> showForDiamondReward({
-    required FutureOr<void> Function() onGrantDiamond,
+    FutureOr<void> Function(int amount)? onGrantDiamonds,
   }) async {
     if (_disposed) {
       return const DiamondAdOutcome(
         earned: false,
+        diamondsAwarded: 0,
         message: 'Ad Unavailable',
       );
     }
 
-    if (_showing || _processingReward) {
+    if (_showing) {
       return const DiamondAdOutcome(
         earned: false,
+        diamondsAwarded: 0,
         message: 'Loading Ad',
       );
     }
 
-    final RewardedAd? ad = _ad;
+    final RewardedAdHandle? ad = _ad;
     if (ad == null) {
       if (_enabled && _coordinator.canRequestAds) {
         load();
       }
       return const DiamondAdOutcome(
         earned: false,
+        diamondsAwarded: 0,
         message: 'Ad Unavailable',
       );
     }
@@ -157,6 +236,7 @@ class DiamondRewardedAds extends ChangeNotifier {
     if (!_coordinator.tryAcquireFullScreenAd()) {
       return const DiamondAdOutcome(
         earned: false,
+        diamondsAwarded: 0,
         message: 'Ad Unavailable',
       );
     }
@@ -166,89 +246,70 @@ class DiamondRewardedAds extends ChangeNotifier {
     _statusMessage = null;
     _safeNotify();
 
-    final Completer<DiamondAdOutcome> completer = Completer<DiamondAdOutcome>();
-    bool rewardGranted = false;
-    bool callbackFinished = false;
-    Future<void>? grantFuture;
+    final FutureOr<void> Function(int amount) effectiveGrant =
+        onGrantDiamonds ??
+            (int amount) async {
+              await _defaultGrantHandler?.call(amount);
+            };
 
-    Future<void> finish({required bool failedToShow}) async {
-      if (callbackFinished) return;
-      callbackFinished = true;
-
-      ad.dispose();
-      _showing = false;
-      _coordinator.releaseFullScreenAd();
-
-      if (grantFuture != null) {
-        try {
-          await grantFuture;
-        } catch (e) {
-          debugPrint('DiamondRewardedAds reward persistence failed: $e');
-          rewardGranted = false;
-        }
-      }
-
-      if (rewardGranted) {
-        _coordinator.markRewardedAdCompleted();
-        _statusMessage = 'Diamond Earned';
-      } else if (failedToShow) {
-        _statusMessage = 'Ad Unavailable';
-      } else {
-        _statusMessage = 'Watch Full Ad To Earn 1 Diamond.';
-      }
-
-      _safeNotify();
-
-      if (!completer.isCompleted) {
-        completer.complete(
-          DiamondAdOutcome(
-            earned: rewardGranted,
-            message: _statusMessage ?? 'Ad Unavailable',
-          ),
-        );
-      }
-
-      if (!_disposed) {
-        load();
-      }
-    }
-
-    ad.fullScreenContentCallback = FullScreenContentCallback<RewardedAd>(
-      onAdShowedFullScreenContent: (RewardedAd _) {
-        debugPrint('DiamondRewardedAds showed.');
-      },
-      onAdDismissedFullScreenContent: (RewardedAd _) {
-        unawaited(finish(failedToShow: false));
-      },
-      onAdFailedToShowFullScreenContent: (RewardedAd _, AdError error) {
-        debugPrint('DiamondRewardedAds show failed: $error');
-        unawaited(finish(failedToShow: true));
-      },
+    final RewardedAdSettlement settlement = RewardedAdSettlement(
+      placementTag: placementTag,
+      graceWindow: graceWindow,
+      onEvent: onEvent,
+      onGrantReward: () => effectiveGrant(rewardAmount),
     );
 
     try {
       await ad.show(
-        onUserEarnedReward: (AdWithoutView _, RewardItem _) {
-          if (rewardGranted) return;
-          rewardGranted = true;
-          _processingReward = true;
-          _safeNotify();
-          grantFuture = Future<void>.sync(() async {
-            try {
-              await onGrantDiamond();
-            } finally {
-              _processingReward = false;
-              _safeNotify();
-            }
-          });
-        },
+        onShowed: settlement.handleAdShowed,
+        onUserEarnedReward: settlement.handleUserEarnedReward,
+        onDismissed: settlement.handleAdDismissed,
+        onFailedToShow: settlement.handleAdFailedToShow,
       );
     } catch (e) {
-      debugPrint('DiamondRewardedAds show exception: $e');
-      await finish(failedToShow: true);
+      settlement.handleAdFailedToShow(e.toString());
     }
 
-    return completer.future;
+    final RewardSettlementResult result = await settlement.future;
+    settlement.dispose();
+    ad.dispose();
+
+    _showing = false;
+    _coordinator.releaseFullScreenAd();
+
+    late final DiamondAdOutcome outcome;
+    if (result.earned) {
+      _coordinator.markRewardedAdCompleted();
+      _statusMessage = _earnedMessage;
+      outcome = DiamondAdOutcome(
+        earned: true,
+        diamondsAwarded: rewardAmount,
+        message: _earnedMessage,
+      );
+    } else if (result.failedToShow) {
+      _statusMessage = 'Ad Unavailable';
+      outcome = const DiamondAdOutcome(
+        earned: false,
+        diamondsAwarded: 0,
+        message: 'Ad Unavailable',
+      );
+    } else {
+      final String msg = 'Watch Full Ad To Earn $rewardAmount Diamonds.';
+      _statusMessage = msg;
+      outcome = DiamondAdOutcome(
+        earned: false,
+        diamondsAwarded: 0,
+        message: msg,
+      );
+    }
+
+    _safeNotify();
+
+    if (!_disposed) {
+      load();
+    }
+
+    return outcome;
   }
 
   @override

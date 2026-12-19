@@ -10,13 +10,30 @@ import 'rewarded_ads.dart';
 
 /// Central AdMob + Google UMP consent coordinator for Tap Flying Bird.
 /// Manages initialization once, consent checks, privacy options,
-/// single-fullscreen-ad mutual exclusion, and all three ad placements.
+/// single-fullscreen-ad mutual exclusion, game-level reward handlers, and all
+/// ad placements (Store 5-Diamond Rewarded, Game Over Revive Rewarded,
+/// Level-Up Bonus Rewarded, and non-rewarded Level-Up Interstitial).
 class AdsManager extends ChangeNotifier implements AdsCoordinator {
   AdsManager({
     int interstitialLevelInterval = AdConfig.defaultInterstitialLevelInterval,
+    Duration rewardGraceWindow = AdConfig.rewardSettlementGraceWindow,
   }) {
-    diamondRewardedAds = DiamondRewardedAds(this);
-    lifeReviveAd = LifeReviveAd(this);
+    diamondRewardedAds = DiamondRewardedAds(
+      this,
+      placementTag: 'StoreDiamond',
+      rewardAmount: AdConfig.diamondAdRewardAmount,
+      graceWindow: rewardGraceWindow,
+    );
+    levelUpBonusAd = DiamondRewardedAds(
+      this,
+      placementTag: 'LevelUpBonus',
+      rewardAmount: AdConfig.levelUpBonusAdDiamonds,
+      graceWindow: rewardGraceWindow,
+    );
+    lifeReviveAd = LifeReviveAd(
+      this,
+      graceWindow: rewardGraceWindow,
+    );
     levelUpInterstitial = LevelUpInterstitial(
       this,
       levelFrequency: interstitialLevelInterval,
@@ -26,6 +43,7 @@ class AdsManager extends ChangeNotifier implements AdsCoordinator {
   static final AdsManager instance = AdsManager();
 
   late final DiamondRewardedAds diamondRewardedAds;
+  late final DiamondRewardedAds levelUpBonusAd;
   late final LifeReviveAd lifeReviveAd;
   late final LevelUpInterstitial levelUpInterstitial;
 
@@ -49,6 +67,19 @@ class AdsManager extends ChangeNotifier implements AdsCoordinator {
     _audioPauseHook = hook;
   }
 
+  /// Registers the authoritative game-level revive callback so widget rebuilds
+  /// or unmounts during ad dismissal can never lose a revive.
+  void setReviveHandler(FutureOr<void> Function()? handler) {
+    lifeReviveAd.setDefaultReviveHandler(handler);
+  }
+
+  /// Registers the authoritative game-level diamond grant callback for both
+  /// the Store 5-Diamond ad and the optional Level-Up bonus rewarded ad.
+  void setDiamondGrantHandler(FutureOr<int> Function(int amount)? handler) {
+    diamondRewardedAds.setDefaultGrantHandler(handler);
+    levelUpBonusAd.setDefaultGrantHandler(handler);
+  }
+
   void _safeNotify() {
     if (!_disposed) {
       notifyListeners();
@@ -64,6 +95,7 @@ class AdsManager extends ChangeNotifier implements AdsCoordinator {
     if (!AdConfig.isAndroidSupported) {
       _canRequestAds = false;
       diamondRewardedAds.enableAndPreload();
+      levelUpBonusAd.enableAndPreload();
       lifeReviveAd.enableAndPreload();
       levelUpInterstitial.enableAndPreload();
       _safeNotify();
@@ -133,6 +165,7 @@ class AdsManager extends ChangeNotifier implements AdsCoordinator {
 
     if (!_canRequestAds) {
       diamondRewardedAds.disableAndClear();
+      levelUpBonusAd.disableAndClear();
       lifeReviveAd.disableAndClear();
       levelUpInterstitial.disableAndClear();
       _safeNotify();
@@ -157,12 +190,14 @@ class AdsManager extends ChangeNotifier implements AdsCoordinator {
     if (kDebugMode) {
       debugPrint(
         'AdsManager ready (DEBUG TEST MODE) — '
-        'Diamond: ${AdConfig.diamondRewardedAdUnitId}, '
+        'Diamond(+${AdConfig.diamondAdRewardAmount}): ${AdConfig.diamondRewardedAdUnitId}, '
+        'LevelBonus(+${AdConfig.levelUpBonusAdDiamonds}): ${AdConfig.diamondRewardedAdUnitId}, '
         'Revive: ${AdConfig.reviveRewardedAdUnitId}, '
-        'LevelUp: ${AdConfig.levelInterstitialAdUnitId}',
+        'LevelUpInterstitial: ${AdConfig.levelInterstitialAdUnitId}',
       );
     }
     diamondRewardedAds.enableAndPreload();
+    levelUpBonusAd.enableAndPreload();
     lifeReviveAd.enableAndPreload();
     levelUpInterstitial.enableAndPreload();
     _safeNotify();
@@ -177,6 +212,7 @@ class AdsManager extends ChangeNotifier implements AdsCoordinator {
           debugPrint('Privacy options error: ${error.message}');
         }
         diamondRewardedAds.disableAndClear();
+        levelUpBonusAd.disableAndClear();
         lifeReviveAd.disableAndClear();
         levelUpInterstitial.disableAndClear();
         unawaited(_refreshConsentAndLoadAds());
@@ -220,6 +256,7 @@ class AdsManager extends ChangeNotifier implements AdsCoordinator {
   void dispose() {
     _disposed = true;
     diamondRewardedAds.dispose();
+    levelUpBonusAd.dispose();
     lifeReviveAd.dispose();
     levelUpInterstitial.dispose();
     super.dispose();

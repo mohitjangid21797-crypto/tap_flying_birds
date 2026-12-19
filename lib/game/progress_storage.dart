@@ -17,6 +17,7 @@ class PlayerProgressSnapshot {
     this.totalDistance = 0,
     required this.totalPillars,
     this.claimedPillarMilestones = 0,
+    this.claimedLevelRewards = const <int>[],
     required this.totalDiamondsCollected,
     required this.diamonds,
     required this.goldenCoins,
@@ -51,6 +52,7 @@ class PlayerProgressSnapshot {
   final int totalDistance;
   final int totalPillars;
   final int claimedPillarMilestones;
+  final List<int> claimedLevelRewards;
   final int totalDiamondsCollected;
   final int diamonds;
   final int goldenCoins;
@@ -96,6 +98,7 @@ class PlayerProgressSnapshot {
       totalDistance: 0,
       totalPillars: 0,
       claimedPillarMilestones: 0,
+      claimedLevelRewards: const <int>[],
       totalDiamondsCollected: 0,
       diamonds: 0,
       goldenCoins: 0,
@@ -127,6 +130,7 @@ class PlayerProgressSnapshot {
     int? totalDistance,
     int? totalPillars,
     int? claimedPillarMilestones,
+    List<int>? claimedLevelRewards,
     int? totalDiamondsCollected,
     int? diamonds,
     int? goldenCoins,
@@ -160,6 +164,7 @@ class PlayerProgressSnapshot {
       totalPillars: totalPillars ?? this.totalPillars,
       claimedPillarMilestones:
           claimedPillarMilestones ?? this.claimedPillarMilestones,
+      claimedLevelRewards: claimedLevelRewards ?? this.claimedLevelRewards,
       totalDiamondsCollected:
           totalDiamondsCollected ?? this.totalDiamondsCollected,
       diamonds: diamonds ?? this.diamonds,
@@ -196,6 +201,7 @@ class PlayerProgressSnapshot {
         'totalDistance': totalDistance,
         'totalPillars': totalPillars,
         'claimedPillarMilestones': claimedPillarMilestones,
+        'claimedLevelRewards': claimedLevelRewards,
         'totalDiamondsCollected': totalDiamondsCollected,
         'diamonds': diamonds,
         'goldenCoins': goldenCoins,
@@ -243,6 +249,26 @@ class PlayerProgressSnapshot {
       } catch (_) {}
     }
     return <String>[];
+  }
+
+  static List<int> _parseIntList(dynamic raw) {
+    final Set<int> out = <int>{};
+    dynamic src = raw;
+    if (src is String && src.isNotEmpty) {
+      try {
+        src = jsonDecode(src);
+      } catch (_) {
+        src = null;
+      }
+    }
+    if (src is List) {
+      for (final dynamic item in src) {
+        final int val = _clampNonNegInt(item, 0);
+        if (val > 0) out.add(val);
+      }
+    }
+    final List<int> sorted = out.toList()..sort();
+    return sorted;
   }
 
   static Map<String, int> _parseUpgrades(dynamic raw) {
@@ -398,6 +424,7 @@ class PlayerProgressSnapshot {
       totalDistance: totalDistance,
       totalPillars: totalPillars,
       claimedPillarMilestones: claimedPillarMilestones,
+      claimedLevelRewards: _parseIntList(raw['claimedLevelRewards']),
       totalDiamondsCollected: totalDiamonds,
       diamonds: diamonds,
       goldenCoins: goldenCoins,
@@ -670,6 +697,12 @@ class ProgressStorageService {
       upgs[e.key] = math.max(upgs[e.key] ?? 0, e.value);
     }
 
+    final List<int> claimedLevelRewards = (<int>{
+      ...?prev?.claimedLevelRewards,
+      ...next.claimedLevelRewards,
+    }.where((int lv) => lv > 0).toList()
+      ..sort());
+
     final PlayerProgressSnapshot merged = next.copyWith(
       updatedAt: DateTime.now().toUtc().toIso8601String(),
       playerName: PlayerProgressSnapshot.sanitizePlayerName(
@@ -683,6 +716,7 @@ class ProgressStorageService {
       totalDistance: totalDist,
       totalPillars: totalPillars,
       claimedPillarMilestones: claimedPillarMilestones,
+      claimedLevelRewards: claimedLevelRewards,
       totalDiamondsCollected: totalDiamonds,
       goldenCoins: goldenCoins,
       totalLifelinesUsed: totalLifelinesUsed,

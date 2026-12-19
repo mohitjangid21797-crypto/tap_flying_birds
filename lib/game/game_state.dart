@@ -219,6 +219,26 @@ class PillarDiamondMilestoneResult {
   final int? latestMilestonePillars;
 }
 
+class LevelUpRewardResult {
+  const LevelUpRewardResult({
+    required this.granted,
+    required this.completedLevel,
+    required this.coinsAwarded,
+    required this.diamondsAwarded,
+    required this.goldenCoins,
+    required this.diamonds,
+    required this.claimedLevelRewards,
+  });
+
+  final bool granted;
+  final int completedLevel;
+  final int coinsAwarded;
+  final int diamondsAwarded;
+  final int goldenCoins;
+  final int diamonds;
+  final List<int> claimedLevelRewards;
+}
+
 class CoinExchangeResult {
   const CoinExchangeResult({
     required this.ok,
@@ -662,6 +682,46 @@ class CoinProgression {
       diamonds: safeDiamonds + coinExchangeRewardDiamonds,
       coinsSpent: coinExchangeCost,
       diamondsAdded: coinExchangeRewardDiamonds,
+    );
+  }
+
+  static LevelUpRewardResult grantLevelUpRewardOnce({
+    required int completedLevel,
+    required int goldenCoins,
+    required int diamonds,
+    required List<int> claimedLevelRewards,
+    required int coinsReward,
+    required int diamondsReward,
+  }) {
+    final int safeCoins = math.max(0, goldenCoins);
+    final int safeDiamonds = math.max(0, diamonds);
+    final Set<int> claimedSet = claimedLevelRewards
+        .where((int lv) => lv > 0)
+        .toSet();
+    if (completedLevel <= 0 || claimedSet.contains(completedLevel)) {
+      final List<int> sorted = claimedSet.toList()..sort();
+      return LevelUpRewardResult(
+        granted: false,
+        completedLevel: completedLevel,
+        coinsAwarded: 0,
+        diamondsAwarded: 0,
+        goldenCoins: safeCoins,
+        diamonds: safeDiamonds,
+        claimedLevelRewards: sorted,
+      );
+    }
+    final int safeCoinsReward = math.max(0, coinsReward);
+    final int safeDiamondsReward = math.max(0, diamondsReward);
+    claimedSet.add(completedLevel);
+    final List<int> sorted = claimedSet.toList()..sort();
+    return LevelUpRewardResult(
+      granted: true,
+      completedLevel: completedLevel,
+      coinsAwarded: safeCoinsReward,
+      diamondsAwarded: safeDiamondsReward,
+      goldenCoins: safeCoins + safeCoinsReward,
+      diamonds: safeDiamonds + safeDiamondsReward,
+      claimedLevelRewards: sorted,
     );
   }
 
