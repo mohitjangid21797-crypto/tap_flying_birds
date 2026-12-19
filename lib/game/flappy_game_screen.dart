@@ -173,6 +173,7 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
   bool _showAchievementsModal = false;
   bool _showSettingsModal = false;
   String? _reviveStatusMessage;
+  bool _awaitingReviveFlap = false;
   int? _completedLevelPending;
   int? _nextLevelPending;
   LevelUpRewardResult? _pendingLevelReward;
@@ -421,7 +422,7 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
   void _onTick(Duration elapsed) {
     final Duration? prev = _lastTick;
     _lastTick = elapsed;
-    if (prev == null) return;
+    if (prev == null || _adsManager.isFullScreenAdShowing) return;
 
     final double rawDt = (elapsed - prev).inMicroseconds / 1000000.0;
     final double dt = rawDt.clamp(0.0, 0.033);
@@ -432,7 +433,7 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
   }
 
   void _update(double dt) {
-    if (_phase == GamePhase.paused) return;
+    if (_phase == GamePhase.paused || _adsManager.isFullScreenAdShowing) return;
 
     _elapsedTime += dt;
     final double targetBokeh = _phase == GamePhase.playing ? 1.0 : 0.0;
@@ -513,6 +514,13 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
     }
 
     if (_phase == GamePhase.playing) {
+      if (_awaitingReviveFlap) {
+        _birdY = _groundTop * 0.42 + math.sin(_elapsedTime * 5.0) * 8.0;
+        _birdAngle = math.cos(_elapsedTime * 5.0) * 0.06;
+        _wingPhase += dt * 12.0;
+        return;
+      }
+
       if (_activeMilestone != null) {
         _milestoneTimer = math.max(0.0, _milestoneTimer - dt);
         if (_milestoneTimer <= 0.0) {
@@ -804,9 +812,7 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
       });
       return;
     }
-    if (_phase == GamePhase.gameOver) {
-      _reviveFromGameOver();
-    } else if (_reviveStatusMessage != null) {
+    if (_reviveStatusMessage != null) {
       setState(() {
         _reviveStatusMessage = null;
       });
@@ -814,56 +820,83 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
   }
 
   void _reviveFromGameOver() {
-    if (!mounted || _phase != GamePhase.gameOver) return;
-    setState(() {
-      _hearts = 1;
-      _reviveStatusMessage = null;
-      _pipes.removeWhere(
-        (PipePair p) =>
-            p.x + GamePhysics.pipeWidth > _birdX - 68 && p.x < _birdX + 190,
+    final int targetRunId = _adsManager.lifeReviveAd.currentRunId;
+    if (!mounted || _phase != GamePhase.gameOver) {
+      debugPrint(
+        '[ReviveDiag] reviveSkipped(mounted=$mounted, phase=$_phase, runId=$targetRunId)',
       );
-      _birdY = _groundTop * 0.42;
-      _birdVelocity = -195.0;
-      _birdAngle = -0.25;
-      _invulnTimer = 2.6;
-      _gameOverCooldown = 0.0;
-      _flashAlpha = 0.25;
-      _shakeTimer = 0.0;
-      _phase = GamePhase.playing;
-      _lastTick = null;
-      _feedbacks.add(
-        FloatingFeedback(
-          x: _birdX,
-          y: _birdY - 36,
-          text: 'Revived! +1 Heart',
-          color: const Color(0xFFE11D48),
-          life: 1.5,
-          maxLife: 1.5,
-        ),
-      );
-      for (int i = 0; i < 16; i++) {
-        final double ang = (math.pi * 2 / 16) * i;
-        final double spd = 85 + _rng.nextDouble() * 110;
-        _particles.add(
-          FlapParticle(
+      return;
+    }
+
+    void applyReviveState() {
+      if (!mounted ||
+          _phase != GamePhase.gameOver ||
+          _adsManager.lifeReviveAd.currentRunId != targetRunId) {
+        debugPrint(
+          '[ReviveDiag] reviveSkipped(postFrame mounted=$mounted, phase=$_phase, '
+          'targetRun=$targetRunId, currentRun=${_adsManager.lifeReviveAd.currentRunId})',
+        );
+        return;
+      }
+
+      setState(() {
+        _hearts = 1;
+        _reviveStatusMessage = null;
+        _pipes.removeWhere(
+          (PipePair p) =>
+              p.x + GamePhysics.pipeWidth > _birdX - 68 && p.x < _birdX + 210,
+        );
+        _birdY = _groundTop * 0.42;
+        _birdVelocity = 0.0;
+        _birdAngle = 0.0;
+        _invulnTimer = 2.6;
+        _gameOverCooldown = 0.0;
+        _flashAlpha = 0.25;
+        _shakeTimer = 0.0;
+        _awaitingReviveFlap = true;
+        _phase = GamePhase.playing;
+        _lastTick = null;
+        _feedbacks.add(
+          FloatingFeedback(
             x: _birdX,
-            y: _birdY,
-            vx: math.cos(ang) * spd,
-            vy: math.sin(ang) * spd - 35,
-            size: 5.0 + _rng.nextDouble() * 2.5,
-            life: 0.55,
-            maxLife: 0.55,
-            color: i.isEven ? const Color(0xFFF43F5E) : const Color(0xFFFDE047),
+            y: _birdY - 36,
+            text: 'Revived! +1 Heart',
+            color: const Color(0xFFE11D48),
+            life: 1.5,
+            maxLife: 1.5,
           ),
         );
-      }
+        for (int i = 0; i < 16; i++) {
+          final double ang = (math.pi * 2 / 16) * i;
+          final double spd = 85 + _rng.nextDouble() * 110;
+          _particles.add(
+            FlapParticle(
+              x: _birdX,
+              y: _birdY,
+              vx: math.cos(ang) * spd,
+              vy: math.sin(ang) * spd - 35,
+              size: 5.0 + _rng.nextDouble() * 2.5,
+              life: 0.55,
+              maxLife: 0.55,
+              color:
+                  i.isEven ? const Color(0xFFF43F5E) : const Color(0xFFFDE047),
+            ),
+          );
+        }
+      });
+      _sfx.play(GameSfx.heart);
+      _sfx.setPaused(false);
+      _sfx.startBgm();
+      _persistProgress(immediate: true);
+      _progressStorage.flush();
+      _focusNode.requestFocus();
+    }
+
+    // Confirm the Android Activity has resumed its frame loop before switching
+    // out of Game Over and starting the hover-ready revive state.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      applyReviveState();
     });
-    _sfx.play(GameSfx.heart);
-    _sfx.setPaused(false);
-    _sfx.startBgm();
-    _persistProgress(immediate: true);
-    _progressStorage.flush();
-    _focusNode.requestFocus();
   }
 
   Future<void> _continueAfterLevelCompletion() async {
@@ -1801,7 +1834,11 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
     final bool startedPlaying = _phase == GamePhase.ready;
 
     setState(() {
-      if (_phase == GamePhase.ready) {
+      if (_awaitingReviveFlap) {
+        _awaitingReviveFlap = false;
+        _invulnTimer = math.max(_invulnTimer, 2.6);
+        _lastTick = null;
+      } else if (_phase == GamePhase.ready) {
         _phase = GamePhase.playing;
         _score = 0;
         _hearts = GamePhysics.maxLifelineHearts;
@@ -1903,6 +1940,7 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
       _showAchievementsModal = false;
       _showSettingsModal = false;
       _reviveStatusMessage = null;
+      _awaitingReviveFlap = false;
       _completedLevelPending = null;
       _nextLevelPending = null;
       _pendingLevelReward = null;
@@ -3005,6 +3043,52 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
                             onPressed: _toggleMute,
                           ),
                         ],
+                      ),
+                    ),
+                  ),
+
+                if (_phase == GamePhase.playing && _awaitingReviveFlap)
+                  Positioned(
+                    bottom: 84,
+                    left: 20,
+                    right: 20,
+                    child: IgnorePointer(
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: <Color>[
+                                Color(0xFFE11D48),
+                                Color(0xFFF43F5E),
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: Colors.white,
+                              width: 2,
+                            ),
+                            boxShadow: const <BoxShadow>[
+                              BoxShadow(
+                                color: Color(0x400F2744),
+                                blurRadius: 14,
+                                offset: Offset(0, 6),
+                              ),
+                            ],
+                          ),
+                          child: const Text(
+                            'Revived! Tap To Fly',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.3,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -4902,7 +4986,6 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
                       placement: RewardedAdPlacement.revive,
                       adsManager: _adsManager,
                       enableSheen: _graphicsQuality != GraphicsQuality.low,
-                      onReviveEarned: _reviveFromGameOver,
                       onReviveOutcome: _handleReviveOutcome,
                     ),
                   ),

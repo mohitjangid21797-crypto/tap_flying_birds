@@ -7,12 +7,16 @@ import 'ad_config.dart';
 
 /// Standard lifecycle events emitted during rewarded ad presentation and settlement.
 enum RewardedAdEvent {
+  showCalled,
   onAdShowed,
   onUserEarnedReward,
   onAdDismissed,
   onRewardGranted,
   onRewardPersisted,
   onAdFailedToShow,
+  graceWindowExpired,
+  lateRewardAfterSettle,
+  showSafetyTimeout,
 }
 
 /// Minimal abstraction over [RewardedAd] so unit tests can simulate exact
@@ -20,9 +24,10 @@ enum RewardedAdEvent {
 abstract interface class RewardedAdHandle {
   Future<void> show({
     required void Function() onShowed,
-    required void Function() onUserEarnedReward,
+    required void Function({String? rewardType, num? rewardAmount})
+        onUserEarnedReward,
     required void Function() onDismissed,
-    required void Function(String errorMessage) onFailedToShow,
+    required void Function({int? code, String? message}) onFailedToShow,
   });
 
   void dispose();
@@ -38,21 +43,31 @@ class GoogleRewardedAdHandle implements RewardedAdHandle {
   @override
   Future<void> show({
     required void Function() onShowed,
-    required void Function() onUserEarnedReward,
+    required void Function({String? rewardType, num? rewardAmount})
+        onUserEarnedReward,
     required void Function() onDismissed,
-    required void Function(String errorMessage) onFailedToShow,
+    required void Function({int? code, String? message}) onFailedToShow,
   }) async {
+    // Non-blocking immersive mode hint so a slow/failing platform call never
+    // stalls or breaks ad presentation on Android.
+    unawaited(
+      _ad.setImmersiveMode(true).catchError((Object _) {}),
+    );
+
     _ad.fullScreenContentCallback = FullScreenContentCallback<RewardedAd>(
       onAdShowedFullScreenContent: (RewardedAd _) => onShowed(),
       onAdDismissedFullScreenContent: (RewardedAd _) => onDismissed(),
       onAdFailedToShowFullScreenContent: (RewardedAd _, AdError error) {
-        onFailedToShow(error.toString());
+        onFailedToShow(code: error.code, message: error.message);
       },
     );
 
     await _ad.show(
-      onUserEarnedReward: (AdWithoutView _, RewardItem _) {
-        onUserEarnedReward();
+      onUserEarnedReward: (AdWithoutView _, RewardItem reward) {
+        onUserEarnedReward(
+          rewardType: reward.type,
+          rewardAmount: reward.amount,
+        );
       },
     );
   }
@@ -69,11 +84,21 @@ class RewardSettlementResult {
   const RewardSettlementResult({
     required this.earned,
     required this.failedToShow,
+    this.timedOut = false,
+    this.rewardType,
+    this.rewardAmount,
+    this.errorCode,
+    this.errorMessage,
     this.error,
   });
 
   final bool earned;
   final bool failedToShow;
+  final bool timedOut;
+  final String? rewardType;
+  final num? rewardAmount;
+  final int? errorCode;
+  final String? errorMessage;
   final Object? error;
 }
 
@@ -81,71 +106,146 @@ class RewardSettlementResult {
 ///
 /// Guarantees:
 /// 1. Rewards are granted AT MOST ONCE per ad instance (idempotent guard).
-/// 2. If `onAdDismissedFullScreenContent` arrives before `onUserEarnedReward`
-///    (a known Android timing race), waits [graceWindow] (default 500ms) for a
-///    late reward callback before settling as unearned.
-/// 3. Awaits persistence/grant completion BEFORE resolving [future] so callers
-///    only update caps/UI state after the reward is actually applied.
-/// 4. Logs every lifecycle event cleanly with placement tags.
+/// 2. Supports [deferGrantUntilDismissed] so critical transitions (like revive)
+///    never execute while the full-screen ad Activity is still open.
+/// 3. If `onAdDismissedFullScreenContent` arrives before `onUserEarnedReward`,
+///    waits [graceWindow] (default 1500ms) for a late callback before settling.
+/// 4. If `onUserEarnedReward` arrives even AFTER [_settled] (past grace window),
+///    invokes [onLateRewardEarned] once so valid rewards are never permanently lost.
+/// 5. Enforces [showSafetyTimeout] after `onAdShowed` so `_fullScreenAdShowing`
+///    cannot stay locked forever if AdMob drops dismiss/fail callbacks.
+/// 6. Logs every lifecycle event with millisecond timestamps since `show()`.
 class RewardedAdSettlement {
   RewardedAdSettlement({
     required this.placementTag,
     required this.onGrantReward,
+    this.logPrefix,
+    this.deferGrantUntilDismissed = false,
     this.graceWindow = AdConfig.rewardSettlementGraceWindow,
+    this.showSafetyTimeout = AdConfig.showSafetyTimeout,
     this.onEvent,
     this.onBeforeSettle,
+    this.onLateRewardEarned,
   });
 
   final String placementTag;
+  final String? logPrefix;
   final FutureOr<void> Function() onGrantReward;
+  final bool deferGrantUntilDismissed;
   final Duration graceWindow;
+  final Duration showSafetyTimeout;
   final void Function(RewardedAdEvent event, [String? detail])? onEvent;
   final void Function(RewardSettlementResult result)? onBeforeSettle;
+  final FutureOr<void> Function(String? rewardType, num? rewardAmount)?
+      onLateRewardEarned;
 
   final Completer<RewardSettlementResult> _completer =
       Completer<RewardSettlementResult>();
+  final Stopwatch _stopwatch = Stopwatch();
 
   Timer? _graceTimer;
+  Timer? _safetyTimer;
   Future<void>? _grantFuture;
   bool _rewardEarned = false;
   bool _rewardGranted = false;
   bool _rewardPersisted = false;
+  bool _lateRewardDispatched = false;
   bool _dismissed = false;
   bool _failedToShow = false;
+  bool _timedOut = false;
   bool _settling = false;
   bool _settled = false;
+  String? _rewardType;
+  num? _rewardAmount;
+  int? _errorCode;
+  String? _errorMessage;
   Object? _grantError;
 
   bool get rewardEarned => _rewardEarned;
   bool get rewardGranted => _rewardGranted;
   bool get rewardPersisted => _rewardPersisted;
   bool get isSettled => _settled;
+  int get elapsedMs => _stopwatch.elapsedMilliseconds;
   Future<RewardSettlementResult> get future => _completer.future;
+
+  String get _tag => logPrefix ?? '[AdReward:$placementTag]';
 
   void _emit(RewardedAdEvent event, [String? detail]) {
     final String suffix =
         detail == null || detail.isEmpty ? '' : ' ($detail)';
-    debugPrint('[AdReward:$placementTag] ${event.name}$suffix');
+    debugPrint('$_tag +${_stopwatch.elapsedMilliseconds}ms ${event.name}$suffix');
     onEvent?.call(event, detail);
   }
 
-  void handleAdShowed() {
-    _emit(RewardedAdEvent.onAdShowed);
+  void markShowCalled([String? detail]) {
+    if (!_stopwatch.isRunning) {
+      _stopwatch.start();
+    }
+    _emit(RewardedAdEvent.showCalled, detail);
   }
 
-  void handleUserEarnedReward() {
+  void handleAdShowed() {
+    if (!_stopwatch.isRunning) {
+      _stopwatch.start();
+    }
+    _emit(RewardedAdEvent.onAdShowed);
+    _safetyTimer?.cancel();
+    if (showSafetyTimeout > Duration.zero && !_settled && !_dismissed) {
+      _safetyTimer = Timer(showSafetyTimeout, () {
+        _safetyTimer = null;
+        if (!_settled && !_dismissed && !_failedToShow) {
+          _timedOut = true;
+          _emit(
+            RewardedAdEvent.showSafetyTimeout,
+            'timeout=${showSafetyTimeout.inSeconds}s',
+          );
+          unawaited(_settleNow());
+        }
+      });
+    }
+  }
+
+  void handleUserEarnedReward({String? rewardType, num? rewardAmount}) {
     if (_rewardEarned) {
       debugPrint(
-        '[AdReward:$placementTag] duplicate onUserEarnedReward ignored',
+        '$_tag +${_stopwatch.elapsedMilliseconds}ms duplicate onUserEarnedReward ignored',
       );
       return;
     }
     _rewardEarned = true;
+    _rewardType = rewardType;
+    _rewardAmount = rewardAmount;
     _graceTimer?.cancel();
     _graceTimer = null;
-    _emit(RewardedAdEvent.onUserEarnedReward);
 
-    _startGrantOnce();
+    final String rewardDetail =
+        'type=${rewardType ?? "unknown"}, amount=${rewardAmount ?? "null"}';
+    _emit(RewardedAdEvent.onUserEarnedReward, rewardDetail);
+
+    // If settlement already completed after grace window expired, route to the
+    // late-reward recovery hook so valid rewards are never silently thrown away.
+    if (_settled) {
+      if (!_lateRewardDispatched && onLateRewardEarned != null) {
+        _lateRewardDispatched = true;
+        _emit(RewardedAdEvent.lateRewardAfterSettle, rewardDetail);
+        unawaited(
+          Future<void>.sync(() async {
+            try {
+              await onLateRewardEarned!(rewardType, rewardAmount);
+            } catch (e, st) {
+              debugPrint(
+                '$_tag +${_stopwatch.elapsedMilliseconds}ms late reward error: $e\n$st',
+              );
+            }
+          }),
+        );
+      }
+      return;
+    }
+
+    if (!deferGrantUntilDismissed) {
+      _startGrantOnce();
+    }
 
     if (_dismissed || _settling) {
       unawaited(_settleNow());
@@ -155,6 +255,8 @@ class RewardedAdSettlement {
   void handleAdDismissed() {
     if (_dismissed) return;
     _dismissed = true;
+    _safetyTimer?.cancel();
+    _safetyTimer = null;
     _emit(RewardedAdEvent.onAdDismissed);
 
     if (_rewardEarned) {
@@ -163,6 +265,7 @@ class RewardedAdSettlement {
     }
 
     if (graceWindow <= Duration.zero) {
+      _emit(RewardedAdEvent.graceWindowExpired, 'grace=0ms');
       unawaited(_settleNow());
       return;
     }
@@ -171,17 +274,28 @@ class RewardedAdSettlement {
     _graceTimer = Timer(graceWindow, () {
       _graceTimer = null;
       if (!_settled && !_rewardEarned) {
+        _emit(
+          RewardedAdEvent.graceWindowExpired,
+          'grace=${graceWindow.inMilliseconds}ms',
+        );
         unawaited(_settleNow());
       }
     });
   }
 
-  void handleAdFailedToShow([String? detail]) {
+  void handleAdFailedToShow({int? code, String? message}) {
     if (_settled || _settling) return;
     _failedToShow = true;
+    _errorCode = code;
+    _errorMessage = message;
     _graceTimer?.cancel();
     _graceTimer = null;
-    _emit(RewardedAdEvent.onAdFailedToShow, detail);
+    _safetyTimer?.cancel();
+    _safetyTimer = null;
+    _emit(
+      RewardedAdEvent.onAdFailedToShow,
+      'code=${code ?? "n/a"}, message=${message ?? "unknown"}',
+    );
     unawaited(_settleNow());
   }
 
@@ -197,7 +311,9 @@ class RewardedAdSettlement {
       } catch (e, st) {
         _grantError = e;
         _rewardPersisted = false;
-        debugPrint('[AdReward:$placementTag] reward grant error: $e\n$st');
+        debugPrint(
+          '$_tag +${_stopwatch.elapsedMilliseconds}ms reward grant error: $e\n$st',
+        );
       }
     });
   }
@@ -207,6 +323,12 @@ class RewardedAdSettlement {
     _settling = true;
     _graceTimer?.cancel();
     _graceTimer = null;
+    _safetyTimer?.cancel();
+    _safetyTimer = null;
+
+    if (_rewardEarned && _grantFuture == null) {
+      _startGrantOnce();
+    }
 
     if (_grantFuture != null) {
       await _grantFuture;
@@ -218,6 +340,11 @@ class RewardedAdSettlement {
     final RewardSettlementResult result = RewardSettlementResult(
       earned: _rewardEarned && _rewardPersisted && _grantError == null,
       failedToShow: _failedToShow && !_rewardEarned,
+      timedOut: _timedOut && !_rewardEarned,
+      rewardType: _rewardType,
+      rewardAmount: _rewardAmount,
+      errorCode: _errorCode,
+      errorMessage: _errorMessage,
       error: _grantError,
     );
 
@@ -231,5 +358,8 @@ class RewardedAdSettlement {
   void dispose() {
     _graceTimer?.cancel();
     _graceTimer = null;
+    _safetyTimer?.cancel();
+    _safetyTimer = null;
+    _stopwatch.stop();
   }
 }

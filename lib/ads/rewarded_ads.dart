@@ -259,6 +259,11 @@ class DiamondRewardedAds extends ChangeNotifier {
       onGrantReward: () => effectiveGrant(rewardAmount),
     );
 
+    settlement.markShowCalled(
+      'mode=${AdConfig.buildModeLabel} '
+      'unit=${AdConfig.maskAdUnitId(_adUnitId)}',
+    );
+
     try {
       await ad.show(
         onShowed: settlement.handleAdShowed,
@@ -267,7 +272,7 @@ class DiamondRewardedAds extends ChangeNotifier {
         onFailedToShow: settlement.handleAdFailedToShow,
       );
     } catch (e) {
-      settlement.handleAdFailedToShow(e.toString());
+      settlement.handleAdFailedToShow(message: e.toString());
     }
 
     final RewardSettlementResult result = await settlement.future;

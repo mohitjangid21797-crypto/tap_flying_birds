@@ -47,9 +47,21 @@ class AdConfig {
   static const int defaultInterstitialLevelInterval = 3;
 
   /// Grace window after `onAdDismissedFullScreenContent` to accept a late
-  /// `onUserEarnedReward` callback on Android devices.
+  /// `onUserEarnedReward` callback on real Android devices. Resolves immediately
+  /// if the reward already arrived before dismissal.
   static const Duration rewardSettlementGraceWindow =
-      Duration(milliseconds: 500);
+      Duration(milliseconds: 1500);
+
+  /// Google Mobile Ads cached rewarded ads expire ~60 min after load.
+  /// Discard and reload any cached ad older than 55 minutes.
+  static const Duration adExpiryDuration = Duration(minutes: 55);
+
+  /// Safety timeout if `onAdShowed` fires without ever receiving
+  /// `onAdDismissed` or `onAdFailedToShow`, preventing permanent lock.
+  static const Duration showSafetyTimeout = Duration(seconds: 90);
+
+  /// Maximum backoff delay for reloading after `onAdFailedToLoad`.
+  static const Duration maxLoadRetryDelay = Duration(seconds: 60);
 
   /// Minimum cooldown between closing a rewarded ad and showing an interstitial.
   static const Duration postRewardedInterstitialCooldown = Duration(
@@ -58,6 +70,34 @@ class AdConfig {
 
   /// Minimum time cooldown between two non-rewarded level-up interstitials.
   static const Duration minInterstitialCooldown = Duration(seconds: 45);
+
+  /// Human-readable build mode for structured diagnostics.
+  static String get buildModeLabel {
+    if (kReleaseMode) return 'release';
+    if (kProfileMode) return 'profile';
+    return 'debug';
+  }
+
+  /// Whether Google test ad unit IDs are active in the current build mode.
+  static bool get isTestModeActive => !kReleaseMode;
+
+  /// Masks a live ad unit ID for safe diagnostic logging (never prints full ID).
+  static String maskAdUnitId(String unitId) {
+    final String trimmed = unitId.trim();
+    if (trimmed.isEmpty) return '<empty>';
+    if (trimmed == testRewardedAdUnitId) return 'TEST_REWARDED(...54917)';
+    if (trimmed == testInterstitialAdUnitId) {
+      return 'TEST_INTERSTITIAL(...3712)';
+    }
+    final int slashIdx = trimmed.lastIndexOf('/');
+    if (slashIdx >= 0 && slashIdx + 1 < trimmed.length) {
+      final String suffix = trimmed.substring(slashIdx + 1);
+      final String tail =
+          suffix.length > 4 ? suffix.substring(suffix.length - 4) : suffix;
+      return 'PROD(.../$tail)';
+    }
+    return 'PROD(***)';
+  }
 
   /// Whether Google Mobile Ads should run on the current platform.
   static bool get isAndroidSupported =>

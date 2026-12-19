@@ -20,29 +20,55 @@ class LifeReviveOutcome {
 /// Manages the rewarded ad placement for restoring 1 heart on Game Over.
 ///
 /// Key guarantees:
-/// 1. Executes [onReviveEarned] (or the game-level default handler) directly
-///    inside [RewardedAdSettlement], NEVER gated on a button widget's `mounted`.
-/// 2. Increments [_revivesUsedThisRun] and calls `notifyListeners()` ONLY AFTER
-///    the revive callback succeeds and the result is ready to resolve.
-/// 3. Accepts late `onUserEarnedReward` callbacks arriving within the 500ms
-///    grace window after `onAdDismissedFullScreenContent`.
-/// 4. Enforces at most 1 successful revive per game run (reset on new run).
+/// 1. Structured `[ReviveDiag]` logging with build mode, masked ad unit ID,
+///    millisecond timestamps, error codes, and `lastDebugReason` in debug mode.
+/// 2. `deferGrantUntilDismissed: true`: never revives while the full-screen ad
+///    is still open; always disposes the ad and calls `releaseFullScreenAd()`
+///    BEFORE invoking `effectiveRevive()`.
+/// 3. 1500ms grace window after `onAdDismissed` PLUS post-settle
+///    `onLateRewardEarned` recovery guarded by a per-run `runId`, so a late
+///    callback from an old run can NEVER revive a brand-new run.
+/// 4. Exponential backoff retry (`2s, 4s, 8s, 16s, 32s, capped at 60s`) on
+///    load failure, cancelled cleanly on `dispose()`, `disableAndClear()`, and
+///    successful load.
+/// 5. 55-minute cached ad expiry check before showing or reporting ready.
 class LifeReviveAd extends ChangeNotifier {
   LifeReviveAd(
     this._coordinator, {
     this.graceWindow = AdConfig.rewardSettlementGraceWindow,
+    this.adExpiryDuration = AdConfig.adExpiryDuration,
+    this.showSafetyTimeout = AdConfig.showSafetyTimeout,
+    this.retryBackoffSchedule = defaultRetryBackoffSchedule,
     this.onEvent,
     RewardedAdLoadFn? adLoader,
-  }) : _adLoader = adLoader;
+    DateTime Function()? now,
+  })  : _adLoader = adLoader,
+        _now = now ?? DateTime.now;
 
   static const int maxRevivesPerRun = 1;
+  static const List<Duration> defaultRetryBackoffSchedule = <Duration>[
+    Duration(seconds: 2),
+    Duration(seconds: 4),
+    Duration(seconds: 8),
+    Duration(seconds: 16),
+    Duration(seconds: 32),
+    Duration(seconds: 60),
+  ];
 
   final AdsCoordinator _coordinator;
   final Duration graceWindow;
+  final Duration adExpiryDuration;
+  final Duration showSafetyTimeout;
+  final List<Duration> retryBackoffSchedule;
   final void Function(RewardedAdEvent event, [String? detail])? onEvent;
   final RewardedAdLoadFn? _adLoader;
+  final DateTime Function() _now;
 
   RewardedAdHandle? _ad;
+  DateTime? _adLoadedAt;
+  Timer? _retryTimer;
+  int _retryAttempt = 0;
+  int _currentRunId = 0;
   FutureOr<void> Function()? _defaultReviveHandler;
   bool _enabled = false;
   bool _loading = false;
@@ -50,18 +76,51 @@ class LifeReviveAd extends ChangeNotifier {
   bool _disposed = false;
   int _revivesUsedThisRun = 0;
   String? _statusMessage;
+  String? _lastDebugReason;
 
-  bool get isReady => _ad != null && !_showing && canReviveThisRun;
+  bool get _isAdExpired {
+    final DateTime? loadedAt = _adLoadedAt;
+    if (_ad == null || loadedAt == null) return false;
+    return _now().difference(loadedAt) >= adExpiryDuration;
+  }
+
+  bool get isReady =>
+      _ad != null && !_isAdExpired && !_showing && canReviveThisRun;
   bool get isLoading => _loading;
   bool get isShowing => _showing;
   bool get hasRevivedThisRun => _revivesUsedThisRun >= maxRevivesPerRun;
   bool get canReviveThisRun => _revivesUsedThisRun < maxRevivesPerRun;
   int get revivesUsedThisRun => _revivesUsedThisRun;
+  int get currentRunId => _currentRunId;
+  int get retryAttempt => _retryAttempt;
+  bool get hasPendingRetry => _retryTimer?.isActive ?? false;
   bool get isUnavailable =>
-      !_loading && _ad == null && !_showing && (!_enabled || _statusMessage != null);
+      !_loading &&
+      (_ad == null || _isAdExpired) &&
+      !_showing &&
+      (!_enabled || _statusMessage != null);
   String? get statusMessage => _statusMessage;
 
+  /// Debug-only diagnostic reason from the most recent failed/skipped revive.
+  String? get lastDebugReason => _lastDebugReason;
+
   String get _adUnitId => AdConfig.reviveRewardedAdUnitId;
+
+  void _diag(String message) {
+    debugPrint('[ReviveDiag] $message');
+  }
+
+  void _recordDebugReason(String reason) {
+    _lastDebugReason = reason;
+    _diag('lastDebugReason=$reason');
+  }
+
+  String _formatUserFailureMessage(String baseMessage, String debugReason) {
+    if (kDebugMode) {
+      return '$baseMessage [$debugReason]';
+    }
+    return baseMessage;
+  }
 
   /// Registers a direct game-level revive callback from FlappyGameScreen so
   /// rebuilding/unmounting [RewardedAdButton] mid-ad never drops a valid revive.
@@ -71,11 +130,17 @@ class LifeReviveAd extends ChangeNotifier {
 
   /// Injects a fake ad handle in unit tests and enables the placement.
   @visibleForTesting
-  void setPreloadedAdForTesting(RewardedAdHandle handle) {
+  void setPreloadedAdForTesting(
+    RewardedAdHandle handle, {
+    DateTime? loadedAt,
+  }) {
+    _cancelRetry();
     _ad?.dispose();
     _ad = handle;
+    _adLoadedAt = loadedAt ?? _now();
     _enabled = true;
     _loading = false;
+    _retryAttempt = 0;
     _statusMessage = null;
     _safeNotify();
   }
@@ -86,12 +151,57 @@ class LifeReviveAd extends ChangeNotifier {
     }
   }
 
-  /// Resets the per-run revive cap when starting a fresh run.
+  void _cancelRetry() {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+  }
+
+  void _scheduleRetry() {
+    if (_disposed || !_enabled || !_coordinator.canRequestAds) return;
+    if (_retryTimer?.isActive ?? false) return;
+    if (retryBackoffSchedule.isEmpty) return;
+
+    final int idx = _retryAttempt < retryBackoffSchedule.length
+        ? _retryAttempt
+        : retryBackoffSchedule.length - 1;
+    Duration delay = retryBackoffSchedule[idx];
+    if (delay > AdConfig.maxLoadRetryDelay) {
+      delay = AdConfig.maxLoadRetryDelay;
+    }
+    _retryAttempt += 1;
+    _diag('loadRetryScheduled attempt=$_retryAttempt delay=${delay.inMilliseconds}ms');
+    _retryTimer = Timer(delay, () {
+      _retryTimer = null;
+      load();
+    });
+  }
+
+  void _discardExpiredAdIfNeeded() {
+    if (_ad != null && _isAdExpired) {
+      _diag(
+        'discardingExpiredAd age=${_now().difference(_adLoadedAt!).inMinutes}m '
+        'limit=${adExpiryDuration.inMinutes}m',
+      );
+      _ad?.dispose();
+      _ad = null;
+      _adLoadedAt = null;
+    }
+  }
+
+  /// Resets the per-run revive cap and advances [currentRunId] when starting a
+  /// fresh run so late callbacks from a previous run can never revive the new one.
   void resetRunLimit() {
-    if (_revivesUsedThisRun == 0 && _statusMessage == null) return;
+    _currentRunId += 1;
+    final bool changed = _revivesUsedThisRun != 0 ||
+        _statusMessage != null ||
+        _lastDebugReason != null;
     _revivesUsedThisRun = 0;
     _statusMessage = null;
-    _safeNotify();
+    _lastDebugReason = null;
+    if (changed) {
+      _safeNotify();
+    }
+    _discardExpiredAdIfNeeded();
     if (_enabled && _coordinator.canRequestAds && _ad == null) {
       load();
     }
@@ -117,9 +227,7 @@ class LifeReviveAd extends ChangeNotifier {
     if (_adLoader == null && _adUnitId.isEmpty) {
       _enabled = false;
       _statusMessage = 'Ad Unavailable';
-      debugPrint(
-        'LifeReviveAd: ADMOB_REVIVE_REWARDED_ID is missing in release mode.',
-      );
+      _recordDebugReason('missing_prod_unit_id');
       _safeNotify();
       return;
     }
@@ -131,24 +239,34 @@ class LifeReviveAd extends ChangeNotifier {
   void disableAndClear() {
     _enabled = false;
     _loading = false;
+    _cancelRetry();
+    _retryAttempt = 0;
     _ad?.dispose();
     _ad = null;
+    _adLoadedAt = null;
     _safeNotify();
   }
 
   void load() {
-    if (_disposed ||
-        !_enabled ||
-        !_coordinator.canRequestAds ||
-        _loading ||
+    if (_disposed || !_enabled || !_coordinator.canRequestAds) {
+      return;
+    }
+    _discardExpiredAdIfNeeded();
+    if (_loading ||
         _showing ||
         _ad != null ||
         (_adLoader == null && _adUnitId.isEmpty)) {
       return;
     }
 
+    _cancelRetry();
     _loading = true;
     _safeNotify();
+
+    _diag(
+      'loadStart mode=${AdConfig.buildModeLabel} '
+      'unit=${AdConfig.maskAdUnitId(_adUnitId)}',
+    );
 
     final RewardedAdLoadFn? customLoader = _adLoader;
     if (customLoader != null) {
@@ -160,13 +278,26 @@ class LifeReviveAd extends ChangeNotifier {
               handle?.dispose();
               return;
             }
-            _ad = handle;
+            if (handle == null) {
+              _ad = null;
+              _adLoadedAt = null;
+              _diag('loadFailed customLoader returned null');
+              _scheduleRetry();
+            } else {
+              _cancelRetry();
+              _retryAttempt = 0;
+              _ad = handle;
+              _adLoadedAt = _now();
+              _diag('loadSucceeded customLoader');
+            }
             _safeNotify();
           },
           onError: (Object error) {
             _loading = false;
             _ad = null;
-            debugPrint('LifeReviveAd loader error: $error');
+            _adLoadedAt = null;
+            _diag('loadFailed customLoader error=$error');
+            _scheduleRetry();
             _safeNotify();
           },
         ),
@@ -185,13 +316,25 @@ class LifeReviveAd extends ChangeNotifier {
               ad.dispose();
               return;
             }
+            _cancelRetry();
+            _retryAttempt = 0;
             _ad = GoogleRewardedAdHandle(ad);
+            _adLoadedAt = _now();
+            _diag(
+              'loadSucceeded mode=${AdConfig.buildModeLabel} '
+              'unit=${AdConfig.maskAdUnitId(_adUnitId)}',
+            );
             _safeNotify();
           },
           onAdFailedToLoad: (LoadAdError error) {
             _loading = false;
             _ad = null;
-            debugPrint('LifeReviveAd load failed: $error');
+            _adLoadedAt = null;
+            _diag(
+              'onAdFailedToLoad code=${error.code} domain=${error.domain} '
+              'message=${error.message}',
+            );
+            _scheduleRetry();
             _safeNotify();
           },
         ),
@@ -199,18 +342,57 @@ class LifeReviveAd extends ChangeNotifier {
     } catch (e) {
       _loading = false;
       _ad = null;
-      debugPrint('LifeReviveAd load exception: $e');
+      _adLoadedAt = null;
+      _diag('loadException error=$e');
+      _scheduleRetry();
       _safeNotify();
     }
   }
 
-  /// Shows the revive rewarded ad, awaits settlement (including the late-callback
-  /// grace window), executes the revive handler FIRST, and only increments
-  /// [_revivesUsedThisRun] + notifies listeners AFTER the revive succeeds.
+  Future<bool> _applyReviveOnce({
+    required int captureRunId,
+    required FutureOr<void> Function() effectiveRevive,
+    required String source,
+  }) async {
+    if (_disposed) {
+      _recordDebugReason('reviveSkipped(disposed)');
+      return false;
+    }
+    if (captureRunId != _currentRunId) {
+      _diag(
+        'reviveSkipped(run_changed capture=$captureRunId current=$_currentRunId source=$source)',
+      );
+      return false;
+    }
+    if (!canReviveThisRun) {
+      _recordDebugReason('reviveSkipped(already_used_this_run)');
+      return false;
+    }
+
+    try {
+      await effectiveRevive();
+      _revivesUsedThisRun += 1;
+      _coordinator.markRewardedAdCompleted();
+      _statusMessage = null;
+      _lastDebugReason = null;
+      _diag('reviveApplied source=$source runId=$captureRunId');
+      return true;
+    } catch (e, st) {
+      _recordDebugReason('reviveSkipped(handler_error:$e)');
+      _diag('reviveHandlerError source=$source error=$e\n$st');
+      return false;
+    }
+  }
+
+  /// Shows the revive rewarded ad, defers applying the revive until AFTER the
+  /// ad is dismissed and `releaseFullScreenAd()` runs, and supports late
+  /// `onUserEarnedReward` delivery both inside the 1500ms grace window and via
+  /// the post-settle recovery hook (strictly scoped to [currentRunId]).
   Future<LifeReviveOutcome> showForRevive({
     FutureOr<void> Function()? onReviveEarned,
   }) async {
     if (_disposed) {
+      _recordDebugReason('controller_disposed');
       return const LifeReviveOutcome(
         revived: false,
         message: 'Ad Unavailable',
@@ -218,6 +400,7 @@ class LifeReviveAd extends ChangeNotifier {
     }
 
     if (!canReviveThisRun) {
+      _recordDebugReason('revive_already_used');
       _statusMessage = 'Revive Already Used This Run.';
       _safeNotify();
       return LifeReviveOutcome(
@@ -233,12 +416,17 @@ class LifeReviveAd extends ChangeNotifier {
       );
     }
 
+    _discardExpiredAdIfNeeded();
     final RewardedAdHandle? ad = _ad;
     if (ad == null) {
       if (_enabled && _coordinator.canRequestAds) {
         load();
       }
-      _statusMessage = 'Revive Ad Unavailable Right Now. Try Play Again.';
+      _recordDebugReason('ad_not_loaded_or_expired');
+      _statusMessage = _formatUserFailureMessage(
+        'Revive Ad Unavailable Right Now. Try Play Again.',
+        'ad_not_loaded',
+      );
       _safeNotify();
       return LifeReviveOutcome(
         revived: false,
@@ -247,31 +435,54 @@ class LifeReviveAd extends ChangeNotifier {
     }
 
     if (!_coordinator.tryAcquireFullScreenAd()) {
-      return const LifeReviveOutcome(
+      _recordDebugReason('fullscreen_lock_busy');
+      return LifeReviveOutcome(
         revived: false,
-        message: 'Ad Unavailable',
+        message: _formatUserFailureMessage('Ad Unavailable', 'lock_busy'),
       );
     }
 
+    final int captureRunId = _currentRunId;
     _ad = null;
+    _adLoadedAt = null;
     _showing = true;
     _statusMessage = null;
+    _lastDebugReason = null;
     _safeNotify();
 
+    // Always prefer the direct game-level revive handler when registered so
+    // unmounting RewardedAdButton mid-ad can never drop a valid revive.
     final FutureOr<void> Function() effectiveRevive =
-        onReviveEarned ??
-            () async {
-              await _defaultReviveHandler?.call();
-            };
+        _defaultReviveHandler ?? onReviveEarned ?? () {};
 
     final RewardedAdSettlement settlement = RewardedAdSettlement(
       placementTag: 'Revive',
+      logPrefix: '[ReviveDiag]',
+      deferGrantUntilDismissed: true,
       graceWindow: graceWindow,
+      showSafetyTimeout: showSafetyTimeout,
       onEvent: onEvent,
-      onGrantReward: () async {
-        if (!canReviveThisRun) return;
-        await effectiveRevive();
+      onGrantReward: () {},
+      onLateRewardEarned: (String? rewardType, num? rewardAmount) async {
+        _diag(
+          'lateRewardAfterSettle type=${rewardType ?? "unknown"} '
+          'amount=${rewardAmount ?? "null"} runId=$captureRunId',
+        );
+        final bool applied = await _applyReviveOnce(
+          captureRunId: captureRunId,
+          effectiveRevive: effectiveRevive,
+          source: 'late_post_settle',
+        );
+        if (applied) {
+          _safeNotify();
+        }
       },
+    );
+
+    settlement.markShowCalled(
+      'mode=${AdConfig.buildModeLabel} '
+      'unit=${AdConfig.maskAdUnitId(_adUnitId)} '
+      'runId=$captureRunId',
     );
 
     try {
@@ -282,38 +493,70 @@ class LifeReviveAd extends ChangeNotifier {
         onFailedToShow: settlement.handleAdFailedToShow,
       );
     } catch (e) {
-      settlement.handleAdFailedToShow(e.toString());
+      settlement.handleAdFailedToShow(message: e.toString());
     }
 
-    // Wait for full settlement (including late reward grace window AND execution
-    // of effectiveRevive) BEFORE touching _revivesUsedThisRun or notifying UI.
+    // Settlement resolves only after dismiss + graceWindow (or immediately if
+    // onUserEarnedReward already fired before dismiss). Note: reward is NOT
+    // applied while the full-screen ad Activity is still open.
     final RewardSettlementResult result = await settlement.future;
-    settlement.dispose();
     ad.dispose();
 
     _showing = false;
     _coordinator.releaseFullScreenAd();
+    _diag('releaseFullScreenAd +${settlement.elapsedMs}ms runId=$captureRunId');
 
     late final LifeReviveOutcome outcome;
-    if (result.earned && canReviveThisRun) {
-      _revivesUsedThisRun += 1;
-      _coordinator.markRewardedAdCompleted();
-      _statusMessage = null;
-      outcome = const LifeReviveOutcome(
-        revived: true,
-        message: 'One Heart Restored!',
+    if (result.earned) {
+      final bool applied = await _applyReviveOnce(
+        captureRunId: captureRunId,
+        effectiveRevive: effectiveRevive,
+        source: 'settled',
       );
+      if (applied) {
+        outcome = const LifeReviveOutcome(
+          revived: true,
+          message: 'One Heart Restored!',
+        );
+      } else {
+        final String reason = _lastDebugReason ?? 'revive_skipped';
+        _statusMessage = _formatUserFailureMessage(
+          'Could Not Resume Run. Try Play Again.',
+          reason,
+        );
+        outcome = LifeReviveOutcome(
+          revived: false,
+          message: _statusMessage!,
+        );
+      }
     } else if (result.failedToShow) {
-      _statusMessage = 'Ad Unavailable';
-      outcome = const LifeReviveOutcome(
+      final String reason =
+          'ad_failed_to_show(${result.errorCode ?? "n/a"}:${result.errorMessage ?? "unknown"})';
+      _recordDebugReason(reason);
+      _statusMessage = _formatUserFailureMessage('Ad Unavailable', reason);
+      outcome = LifeReviveOutcome(
         revived: false,
-        message: 'Ad Unavailable',
+        message: _statusMessage!,
+      );
+    } else if (result.timedOut) {
+      _recordDebugReason('show_safety_timeout');
+      _statusMessage = _formatUserFailureMessage(
+        'Ad Timed Out. Please Try Again.',
+        'show_safety_timeout',
+      );
+      outcome = LifeReviveOutcome(
+        revived: false,
+        message: _statusMessage!,
       );
     } else {
-      _statusMessage = 'Watch Full Ad To Revive.';
-      outcome = const LifeReviveOutcome(
+      _recordDebugReason('onUserEarnedReward_not_received_before_grace_end');
+      _statusMessage = _formatUserFailureMessage(
+        'Watch Full Ad To Revive.',
+        'reward_not_received',
+      );
+      outcome = LifeReviveOutcome(
         revived: false,
-        message: 'Watch Full Ad To Revive.',
+        message: _statusMessage!,
       );
     }
 
@@ -329,8 +572,10 @@ class LifeReviveAd extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _cancelRetry();
     _ad?.dispose();
     _ad = null;
+    _adLoadedAt = null;
     super.dispose();
   }
 }

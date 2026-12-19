@@ -49,17 +49,18 @@ class _FakeRewardedAdHandle implements RewardedAdHandle {
   _FakeRewardedAdHandle();
 
   void Function()? _onShowed;
-  void Function()? _onUserEarnedReward;
+  void Function({String? rewardType, num? rewardAmount})? _onUserEarnedReward;
   void Function()? _onDismissed;
-  void Function(String errorMessage)? _onFailedToShow;
+  void Function({int? code, String? message})? _onFailedToShow;
   bool disposed = false;
 
   @override
   Future<void> show({
     required void Function() onShowed,
-    required void Function() onUserEarnedReward,
+    required void Function({String? rewardType, num? rewardAmount})
+        onUserEarnedReward,
     required void Function() onDismissed,
-    required void Function(String errorMessage) onFailedToShow,
+    required void Function({int? code, String? message}) onFailedToShow,
   }) async {
     _onShowed = onShowed;
     _onUserEarnedReward = onUserEarnedReward;
@@ -68,10 +69,14 @@ class _FakeRewardedAdHandle implements RewardedAdHandle {
     _onShowed?.call();
   }
 
-  void triggerReward() => _onUserEarnedReward?.call();
+  void triggerReward({String rewardType = 'life', num rewardAmount = 1}) =>
+      _onUserEarnedReward?.call(
+        rewardType: rewardType,
+        rewardAmount: rewardAmount,
+      );
   void triggerDismiss() => _onDismissed?.call();
-  void triggerFailedToShow([String message = 'show_failed']) =>
-      _onFailedToShow?.call(message);
+  void triggerFailedToShow({int code = 1, String message = 'show_failed'}) =>
+      _onFailedToShow?.call(code: code, message: message);
 
   @override
   void dispose() {
@@ -91,6 +96,7 @@ void main() {
       coordinator,
       graceWindow: const Duration(milliseconds: 500),
       onEvent: (RewardedAdEvent e, [String? _]) => events.add(e),
+      adLoader: (_) async => null,
     );
     final _FakeRewardedAdHandle fake = _FakeRewardedAdHandle();
     reviveAd.setPreloadedAdForTesting(fake);
@@ -120,9 +126,9 @@ void main() {
       containsAllInOrder(<RewardedAdEvent>[
         RewardedAdEvent.onAdShowed,
         RewardedAdEvent.onUserEarnedReward,
+        RewardedAdEvent.onAdDismissed,
         RewardedAdEvent.onRewardGranted,
         RewardedAdEvent.onRewardPersisted,
-        RewardedAdEvent.onAdDismissed,
       ]),
     );
     reviveAd.dispose();
@@ -140,6 +146,7 @@ void main() {
       placementTag: 'StoreDiamond',
       rewardAmount: AdConfig.diamondAdRewardAmount,
       graceWindow: const Duration(milliseconds: 500),
+      adLoader: (_) async => null,
     );
     final _FakeRewardedAdHandle fake = _FakeRewardedAdHandle();
     diamondAd.setPreloadedAdForTesting(fake);
@@ -175,6 +182,7 @@ void main() {
     final LifeReviveAd reviveAd = LifeReviveAd(
       coordinator,
       graceWindow: const Duration(milliseconds: 120),
+      adLoader: (_) async => null,
     );
     final _FakeRewardedAdHandle fake = _FakeRewardedAdHandle();
     reviveAd.setPreloadedAdForTesting(fake);
@@ -271,6 +279,7 @@ void main() {
         coordinator,
         placementTag: 'StoreDiamond',
         rewardAmount: AdConfig.diamondAdRewardAmount,
+        adLoader: (_) async => null,
       );
       final _FakeRewardedAdHandle fake = _FakeRewardedAdHandle();
       diamondAd.setPreloadedAdForTesting(fake);
@@ -382,7 +391,10 @@ void main() {
 
   test('7. Revive cap resets cleanly when starting a new run', () async {
     final _FakeCoordinator coordinator = _FakeCoordinator();
-    final LifeReviveAd reviveAd = LifeReviveAd(coordinator);
+    final LifeReviveAd reviveAd = LifeReviveAd(
+      coordinator,
+      adLoader: (_) async => null,
+    );
 
     final _FakeRewardedAdHandle fake1 = _FakeRewardedAdHandle();
     reviveAd.setPreloadedAdForTesting(fake1);
