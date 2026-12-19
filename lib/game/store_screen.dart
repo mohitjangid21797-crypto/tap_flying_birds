@@ -920,9 +920,9 @@ class _StoreScreenState extends State<StoreScreen>
         .toList();
     final BirdSkin recommended = _currentMap.recommendedBird;
 
-    return PopScope<StoreResult>(
+    return PopScope<StoreScreenResult>(
       canPop: false,
-      onPopInvokedWithResult: (bool didPop, StoreResult? result) {
+      onPopInvokedWithResult: (bool didPop, StoreScreenResult? result) {
         if (didPop) return;
         Navigator.of(context).pop(_buildResult());
       },

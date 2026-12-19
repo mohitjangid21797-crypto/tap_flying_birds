@@ -46,9 +46,7 @@ class _FakeCoordinator implements AdsCoordinator {
 }
 
 class _FakeRewardedAdHandle implements RewardedAdHandle {
-  _FakeRewardedAdHandle({this.onShowStarted});
-
-  final void Function(_FakeRewardedAdHandle handle)? onShowStarted;
+  _FakeRewardedAdHandle();
 
   void Function()? _onShowed;
   void Function()? _onUserEarnedReward;
@@ -68,7 +66,6 @@ class _FakeRewardedAdHandle implements RewardedAdHandle {
     _onDismissed = onDismissed;
     _onFailedToShow = onFailedToShow;
     _onShowed?.call();
-    onShowStarted?.call(this);
   }
 
   void triggerReward() => _onUserEarnedReward?.call();
