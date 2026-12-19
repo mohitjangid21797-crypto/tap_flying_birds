@@ -1,8 +1,8 @@
 #!/bin/sh
 # This is a generated file; do not edit or check into version control.
 export "FLUTTER_ROOT=C:\Users\mohit\Flutter\flutter"
-export "FLUTTER_APPLICATION_PATH=C:\Users\mohit\Placement Preparation\Development\Projects\flappy_birds_game"
-export "FLUTTER_FRAMEWORK_SWIFT_PACKAGE_PATH=C:\Users\mohit\Placement Preparation\Development\Projects\flappy_birds_game\ios\Flutter\ephemeral\Packages\.packages\FlutterFramework"
+export "FLUTTER_APPLICATION_PATH=C:\Users\mohit\Placement Preparation\Development\Flutter Development\Tap Flying Bird\tap_flying_birds"
+export "FLUTTER_FRAMEWORK_SWIFT_PACKAGE_PATH=C:\Users\mohit\Placement Preparation\Development\Flutter Development\Tap Flying Bird\tap_flying_birds\ios\Flutter\ephemeral\Packages\.packages\FlutterFramework"
 export "COCOAPODS_PARALLEL_CODE_SIGN=true"
 export "FLUTTER_TARGET=lib\main.dart"
 export "FLUTTER_BUILD_DIR=build"

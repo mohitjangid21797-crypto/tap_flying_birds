@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+<<<<<<< HEAD
     <!-- AdMob App ID (referenced by AndroidManifest.xml).
          Safe to keep while debug/profile builds use Google's test Ad Unit IDs. -->
+=======
+>>>>>>> 7505f48 (mycode)
     <string name="admob_app_id" translatable="false">ca-app-pub-9835196661871352~4625182152</string>
 </resources>
