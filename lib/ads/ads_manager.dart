@@ -154,6 +154,14 @@ class AdsManager extends ChangeNotifier implements AdsCoordinator {
     }
 
     if (_disposed) return;
+    if (kDebugMode) {
+      debugPrint(
+        'AdsManager ready (DEBUG TEST MODE) — '
+        'Diamond: ${AdConfig.diamondRewardedAdUnitId}, '
+        'Revive: ${AdConfig.reviveRewardedAdUnitId}, '
+        'LevelUp: ${AdConfig.levelInterstitialAdUnitId}',
+      );
+    }
     diamondRewardedAds.enableAndPreload();
     lifeReviveAd.enableAndPreload();
     levelUpInterstitial.enableAndPreload();

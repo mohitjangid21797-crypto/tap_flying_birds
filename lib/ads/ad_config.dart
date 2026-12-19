@@ -5,11 +5,18 @@ import 'package:flutter/foundation.dart';
 class AdConfig {
   AdConfig._();
 
+  /// Official Google Android test App ID (put in admob_ids.xml while testing).
+  static const String testAppId = 'ca-app-pub-3940256099942544~3347511713';
+
   /// Official Google Android test Ad Unit IDs (debug & profile builds only).
   static const String testRewardedAdUnitId =
       'ca-app-pub-3940256099942544/5224354917';
   static const String testInterstitialAdUnitId =
       'ca-app-pub-3940256099942544/1033173712';
+
+  static const String testDiamondRewardedAdUnitId = testRewardedAdUnitId;
+  static const String testReviveRewardedAdUnitId = testRewardedAdUnitId;
+  static const String testLevelInterstitialAdUnitId = testInterstitialAdUnitId;
 
   /// Production release Ad Unit IDs injected via --dart-define.
   static const String _prodDiamondRewardedId = String.fromEnvironment(
@@ -35,24 +42,27 @@ class AdConfig {
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   /// Rewarded Ad Unit ID for "Watch Ad For 1 Diamond" in Store.
+  /// Uses Google's official test ID in debug/profile builds.
   /// Never falls back to test IDs in release builds.
   static String get diamondRewardedAdUnitId {
     if (kReleaseMode) return _prodDiamondRewardedId.trim();
-    return testRewardedAdUnitId;
+    return testDiamondRewardedAdUnitId;
   }
 
   /// Rewarded Ad Unit ID for "Watch Ad To Revive" on Game Over.
+  /// Uses Google's official test ID in debug/profile builds.
   /// Never falls back to test IDs in release builds.
   static String get reviveRewardedAdUnitId {
     if (kReleaseMode) return _prodReviveRewardedId.trim();
-    return testRewardedAdUnitId;
+    return testReviveRewardedAdUnitId;
   }
 
   /// Interstitial Ad Unit ID shown at eligible level transitions.
+  /// Uses Google's official test ID in debug/profile builds.
   /// Never falls back to test IDs in release builds.
   static String get levelInterstitialAdUnitId {
     if (kReleaseMode) return _prodLevelInterstitialId.trim();
-    return testInterstitialAdUnitId;
+    return testLevelInterstitialAdUnitId;
   }
 
   static bool get hasDiamondRewardedId => diamondRewardedAdUnitId.isNotEmpty;
