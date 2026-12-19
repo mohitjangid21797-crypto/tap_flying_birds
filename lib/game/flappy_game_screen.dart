@@ -176,22 +176,13 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
   String? _reviveStatusMessage;
   bool _awaitingReviveFlap = false;
   bool _isStoreRouteOpen = false;
+  bool _isTopBannerVisible = false;
 
-  /// Policy-compliant banner visibility: never shown during active gameplay,
-  /// dying, paused, level complete, modal overlays, full-screen ads, or while
-  /// StoreScreen (which owns its own banner slot) is pushed on top.
-  bool get _shouldShowBottomBanner =>
-      !_isStoreRouteOpen &&
-      !_adsManager.isFullScreenAdShowing &&
-      _completedLevelPending == null &&
-      !_showRankLadder &&
-      !_showLevelModal &&
-      !_showCoinsModal &&
-      !_showAchievementsModal &&
-      !_showSettingsModal &&
-      (_showHomeScreen ||
-          _phase == GamePhase.ready ||
-          _phase == GamePhase.gameOver);
+  /// Shows the compact top banner above the game viewport while preserving
+  /// every game element below it. Automatically hides when StoreScreen (which
+  /// owns its own banner slot) or a full-screen ad is active.
+  bool get _shouldShowTopBanner =>
+      !_isStoreRouteOpen && !_adsManager.isFullScreenAdShowing;
   int? _completedLevelPending;
   int? _nextLevelPending;
   LevelUpRewardResult? _pendingLevelReward;
@@ -2235,11 +2226,33 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _selectedMap.skyBaseColors.first,
-      body: Focus(
-        focusNode: _focusNode,
-        autofocus: true,
-        onKeyEvent: _handleKeyEvent,
-        child: LayoutBuilder(
+      body: Column(
+        children: [
+          ListenableBuilder(
+            listenable: _adsManager,
+            builder: (BuildContext context, Widget? _) {
+              return UiBannerAd(
+                adsManager: _adsManager,
+                enabled: _shouldShowTopBanner,
+                placementTag: 'GameTopBanner',
+                position: BannerAdPosition.top,
+                preferCompactHeight: true,
+                onVisibilityChanged: (bool visible) {
+                  if (!mounted || _isTopBannerVisible == visible) return;
+                  setState(() => _isTopBannerVisible = visible);
+                },
+              );
+            },
+          ),
+          Expanded(
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: _isTopBannerVisible,
+              child: Focus(
+                focusNode: _focusNode,
+                autofocus: true,
+                onKeyEvent: _handleKeyEvent,
+                child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
             _viewport = Size(constraints.maxWidth, constraints.maxHeight);
             return Stack(
@@ -3155,16 +3168,10 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
             );
           },
         ),
-      ),
-      bottomNavigationBar: ListenableBuilder(
-        listenable: _adsManager,
-        builder: (BuildContext context, Widget? _) {
-          return UiBannerAd(
-            adsManager: _adsManager,
-            enabled: _shouldShowBottomBanner,
-            placementTag: 'GameUi',
-          );
-        },
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

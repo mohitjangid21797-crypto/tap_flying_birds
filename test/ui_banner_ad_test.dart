@@ -238,4 +238,60 @@ void main() {
     await tester.pump(const Duration(seconds: 15));
     expect(loads, 2);
   });
+
+  testWidgets(
+      '5. Top banner uses SafeArea(bottom: false) and notifies onVisibilityChanged',
+      (WidgetTester tester) async {
+    final _FakeAdsCoordinator coordinator = _FakeAdsCoordinator()
+      ..setCanRequestAds(true);
+    final List<bool> visibilityEvents = <bool>[];
+    bool enabled = true;
+    late StateSetter setHostState;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (BuildContext context, StateSetter setState) {
+            setHostState = setState;
+            return Scaffold(
+              body: Column(
+                children: [
+                  UiBannerAd(
+                    adsManager: coordinator,
+                    enabled: enabled,
+                    position: BannerAdPosition.top,
+                    preferCompactHeight: true,
+                    minReloadCooldown: Duration.zero,
+                    onVisibilityChanged: visibilityEvents.add,
+                    adLoader: ({
+                      required String adUnitId,
+                      required int maxWidth,
+                      required void Function(int? code, String? message)
+                          onFailedToLoad,
+                    }) async {
+                      return _FakeBannerHandle();
+                    },
+                  ),
+                  const Expanded(child: Text('GAME_AREA')),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('fake-banner')), findsOneWidget);
+    expect(find.text('GAME_AREA'), findsOneWidget);
+    final SafeArea safeArea = tester.widget<SafeArea>(find.byType(SafeArea));
+    expect(safeArea.top, isTrue);
+    expect(safeArea.bottom, isFalse);
+    expect(visibilityEvents, <bool>[true]);
+
+    setHostState(() => enabled = false);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('fake-banner')), findsNothing);
+    expect(visibilityEvents, <bool>[true, false]);
+  });
 }

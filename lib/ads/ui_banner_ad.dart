@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'ad_config.dart';
 
+/// Placement edge for [UiBannerAd].
+enum BannerAdPosition { top, bottom }
+
 /// Minimal abstraction over [BannerAd] so unit/widget tests can simulate load,
 /// failure, sizing, and disposal without platform channels.
 abstract interface class BannerAdHandle {
@@ -64,6 +67,9 @@ class UiBannerAd extends StatefulWidget {
     required this.adsManager,
     this.enabled = true,
     this.placementTag = 'UiBanner',
+    this.position = BannerAdPosition.bottom,
+    this.preferCompactHeight = false,
+    this.onVisibilityChanged,
     this.minReloadCooldown = AdConfig.minBannerReloadCooldown,
     this.retryBackoffSchedule = defaultRetryBackoffSchedule,
     this.backgroundColor = const Color(0xFFF1F5F9),
@@ -83,6 +89,15 @@ class UiBannerAd extends StatefulWidget {
   final AdsCoordinator adsManager;
   final bool enabled;
   final String placementTag;
+  final BannerAdPosition position;
+
+  /// When true, requests the compact 50dp `AdSize.banner` height so a top
+  /// banner on gameplay screens preserves vertical flying space.
+  final bool preferCompactHeight;
+
+  /// Notifies the parent when the banner transitions between visible and hidden
+  /// (useful for removing redundant top SafeArea padding under a top banner).
+  final ValueChanged<bool>? onVisibilityChanged;
   final Duration minReloadCooldown;
   final List<Duration> retryBackoffSchedule;
   final Color backgroundColor;
@@ -105,6 +120,19 @@ class _UiBannerAdState extends State<UiBannerAd> {
   int _loadGeneration = 0;
   bool _loading = false;
   bool _disposed = false;
+  bool _reportedVisible = false;
+
+  void _reportVisibility(bool visible) {
+    if (_reportedVisible == visible) return;
+    _reportedVisible = visible;
+    final ValueChanged<bool>? callback = widget.onVisibilityChanged;
+    if (callback == null || _disposed) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_disposed && mounted && _reportedVisible == visible) {
+        callback(visible);
+      }
+    });
+  }
 
   DateTime _now() => (widget.now ?? DateTime.now)();
 
@@ -197,6 +225,7 @@ class _UiBannerAdState extends State<UiBannerAd> {
       final bool hadBanner = _bannerAd != null;
       _cancelTimers();
       _disposeBannerOnly();
+      _reportVisibility(false);
       if (hadBanner && rebuild) {
         setState(() {});
       }
@@ -288,6 +317,7 @@ class _UiBannerAdState extends State<UiBannerAd> {
         _loadedWidth = width;
         _bannerAd = handle;
         _diag('loadSucceeded customLoader width=${width}dp');
+        _reportVisibility(true);
         setState(() {});
       } catch (e) {
         if (gen == _loadGeneration) {
@@ -300,9 +330,10 @@ class _UiBannerAdState extends State<UiBannerAd> {
     }
 
     try {
-      final AdSize size =
-          await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width) ??
-              AdSize.banner;
+      final AdSize size = widget.preferCompactHeight
+          ? AdSize.banner
+          : (await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width) ??
+              AdSize.banner);
       if (_disposed || !mounted || gen != _loadGeneration || !_canDisplayNow) {
         if (gen == _loadGeneration) _loading = false;
         return;
@@ -332,6 +363,7 @@ class _UiBannerAdState extends State<UiBannerAd> {
               'unit=${AdConfig.maskAdUnitId(unitId)} '
               'size=${size.width}x${size.height}',
             );
+            _reportVisibility(true);
             setState(() {});
           },
           onAdFailedToLoad: (Ad ad, LoadAdError error) {
@@ -340,6 +372,7 @@ class _UiBannerAdState extends State<UiBannerAd> {
             _loading = false;
             _bannerAd = null;
             _loadedWidth = 0;
+            _reportVisibility(false);
             _diag(
               'onAdFailedToLoad code=${error.code} domain=${error.domain} '
               'message=${error.message}',
@@ -378,23 +411,37 @@ class _UiBannerAdState extends State<UiBannerAd> {
       return const SizedBox.shrink();
     }
 
-    // Clear visual separation from buttons and system navigation bar to comply
+    final bool isTop = widget.position == BannerAdPosition.top;
+
+    // Clear visual separation from buttons and system bars to comply
     // with AdMob accidental-click and layout policies.
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
         color: widget.backgroundColor,
         border: Border(
-          top: BorderSide(
-            color: widget.borderColor,
-            width: 1.0,
-          ),
+          top: isTop
+              ? BorderSide.none
+              : BorderSide(
+                  color: widget.borderColor,
+                  width: 1.0,
+                ),
+          bottom: isTop
+              ? BorderSide(
+                  color: widget.borderColor,
+                  width: 1.0,
+                )
+              : BorderSide.none,
         ),
       ),
       child: SafeArea(
-        top: false,
+        top: isTop,
+        bottom: !isTop,
         child: Padding(
-          padding: const EdgeInsets.only(top: 6, bottom: 2),
+          padding: EdgeInsets.only(
+            top: isTop ? 2 : 6,
+            bottom: isTop ? 6 : 2,
+          ),
           child: Center(
             heightFactor: 1.0,
             child: SizedBox(
