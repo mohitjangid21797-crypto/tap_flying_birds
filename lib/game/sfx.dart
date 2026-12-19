@@ -15,7 +15,7 @@ enum GameSfx {
   hit,
   die,
   swoosh,
-  startup,
+  startup, heart,
 }
 
 class SoundController {
