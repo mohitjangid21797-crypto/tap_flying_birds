@@ -69,8 +69,11 @@ class AdsManager extends ChangeNotifier implements AdsCoordinator {
 
   /// Registers the authoritative game-level revive callback so widget rebuilds
   /// or unmounts during ad dismissal can never lose a revive.
-  void setReviveHandler(FutureOr<void> Function()? handler) {
-    lifeReviveAd.setDefaultReviveHandler(handler);
+  void setReviveHandler(
+    FutureOr<void> Function()? handler, {
+    bool Function()? canApply,
+  }) {
+    lifeReviveAd.setDefaultReviveHandler(handler, canApply: canApply);
   }
 
   /// Registers the authoritative game-level diamond grant callback for both

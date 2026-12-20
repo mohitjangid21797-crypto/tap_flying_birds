@@ -351,7 +351,12 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
     _adsManager.setAudioPauseHook((bool adShowing) {
       _sfx.setPaused(adShowing || _phase == GamePhase.paused);
     });
-    _adsManager.setReviveHandler(_reviveFromGameOver);
+    _adsManager.setReviveHandler(
+      _reviveFromGameOver,
+      canApply: () =>
+          mounted &&
+          (_phase == GamePhase.gameOver || _phase == GamePhase.dying),
+    );
     _adsManager.setDiamondGrantHandler(_handleWatchAdForDiamond);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -815,7 +820,7 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
 
   void _handleReviveOutcome(LifeReviveOutcome outcome) {
     if (!mounted) return;
-    if (!outcome.revived) {
+    if (!outcome.revived && _phase != GamePhase.playing) {
       setState(() {
         _reviveStatusMessage = outcome.message;
       });
@@ -853,7 +858,14 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
         _hearts = GamePhysics.maxLifelineHearts;
         _reviveStatusMessage = null;
         _showHomeScreen = false;
+        _showRankLadder = false;
+        _showLevelModal = false;
+        _showCoinsModal = false;
+        _showAchievementsModal = false;
+        _showSettingsModal = false;
         _completedLevelPending = null;
+        _nextLevelPending = null;
+        _continuingLevelTransition = false;
         _pipes.removeWhere(
           (PipePair p) =>
               p.x + GamePhysics.pipeWidth > _birdX - 68 && p.x < _birdX + 210,
@@ -896,12 +908,24 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
           );
         }
       });
-      _sfx.play(GameSfx.heart);
-      _sfx.setPaused(false);
-      _sfx.startBgm();
-      _persistProgress(immediate: true);
-      _progressStorage.flush();
-      _focusNode.requestFocus();
+      try {
+        _sfx.setPaused(false);
+        _sfx.play(GameSfx.heart);
+        _sfx.startBgm();
+      } catch (e) {
+        debugPrint('[ReviveDiag] postReviveAudioError=$e');
+      }
+      try {
+        _persistProgress(immediate: true);
+        _progressStorage.flush();
+      } catch (e) {
+        debugPrint('[ReviveDiag] postRevivePersistError=$e');
+      }
+      try {
+        _focusNode.requestFocus();
+      } catch (e) {
+        debugPrint('[ReviveDiag] postReviveFocusError=$e');
+      }
       WidgetsBinding.instance.ensureVisualUpdate();
     }
 

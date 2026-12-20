@@ -72,6 +72,7 @@ class LifeReviveAd extends ChangeNotifier {
   int _retryAttempt = 0;
   int _currentRunId = 0;
   FutureOr<void> Function()? _defaultReviveHandler;
+  bool Function()? _canApplyRevive;
   bool _enabled = false;
   bool _loading = false;
   bool _showing = false;
@@ -128,8 +129,15 @@ class LifeReviveAd extends ChangeNotifier {
 
   /// Registers a direct game-level revive callback from FlappyGameScreen so
   /// rebuilding/unmounting [RewardedAdButton] mid-ad never drops a valid revive.
-  void setDefaultReviveHandler(FutureOr<void> Function()? handler) {
+  ///
+  /// When [canApply] is provided, [_applyReviveOnce] verifies it returns `true`
+  /// before invoking [handler] and consuming the per-run revive cap.
+  void setDefaultReviveHandler(
+    FutureOr<void> Function()? handler, {
+    bool Function()? canApply,
+  }) {
     _defaultReviveHandler = handler;
+    _canApplyRevive = handler == null ? null : canApply;
   }
 
   /// Injects a fake ad handle in unit tests and enables the placement.
@@ -391,6 +399,11 @@ class LifeReviveAd extends ChangeNotifier {
       _recordDebugReason('reviveSkipped(already_used_this_run)');
       return false;
     }
+    final bool Function()? eligibilityCheck = _canApplyRevive;
+    if (eligibilityCheck != null && !eligibilityCheck()) {
+      _recordDebugReason('reviveSkipped(game_not_revivable source=$source)');
+      return false;
+    }
 
     try {
       await effectiveRevive();
@@ -465,6 +478,10 @@ class LifeReviveAd extends ChangeNotifier {
       );
     }
 
+    // Dispose any stale handle retained from a previous attempt so an older
+    // ad's callback can never collide with this presentation.
+    _disposePendingLateAd();
+
     final int captureRunId = _currentRunId;
     _ad = null;
     _adLoadedAt = null;
@@ -478,7 +495,20 @@ class LifeReviveAd extends ChangeNotifier {
     final FutureOr<void> Function() effectiveRevive =
         _defaultReviveHandler ?? onReviveEarned ?? () {};
 
-    final RewardedAdSettlement settlement = RewardedAdSettlement(
+    bool attemptHoldsLock = true;
+    bool lateReviveApplied = false;
+    Future<bool>? lateReviveFuture;
+
+    void releaseAttemptLockIfHeld(int elapsedMs) {
+      if (!attemptHoldsLock) return;
+      attemptHoldsLock = false;
+      _showing = false;
+      _coordinator.releaseFullScreenAd();
+      _diag('releaseFullScreenAd +${elapsedMs}ms runId=$captureRunId');
+    }
+
+    late final RewardedAdSettlement settlement;
+    settlement = RewardedAdSettlement(
       placementTag: 'Revive',
       logPrefix: '[ReviveDiag]',
       deferGrantUntilDismissed: true,
@@ -492,12 +522,19 @@ class LifeReviveAd extends ChangeNotifier {
           'amount=${rewardAmount ?? "null"} runId=$captureRunId',
         );
         _disposePendingLateAd();
-        final bool applied = await _applyReviveOnce(
+        // If this late callback raced right into the post-settle microtask gap
+        // before showForRevive() resumed, release this attempt's lock FIRST so
+        // revive never executes while the full-screen ad lock is still held.
+        releaseAttemptLockIfHeld(settlement.elapsedMs);
+        final Future<bool> run = _applyReviveOnce(
           captureRunId: captureRunId,
           effectiveRevive: effectiveRevive,
           source: 'late_post_settle',
         );
+        lateReviveFuture = run;
+        final bool applied = await run;
         if (applied) {
+          lateReviveApplied = true;
           _safeNotify();
         }
       },
@@ -524,28 +561,31 @@ class LifeReviveAd extends ChangeNotifier {
     // onUserEarnedReward already fired before dismiss). Note: reward is NOT
     // applied while the full-screen ad Activity is still open.
     final RewardSettlementResult result = await settlement.future;
+    final Future<bool>? inFlightLateRevive = lateReviveFuture;
+    if (inFlightLateRevive != null) {
+      lateReviveApplied = await inFlightLateRevive || lateReviveApplied;
+    }
 
     // On real Android, calling ad.dispose() immediately after a grace-window
-    // expiry unregisters the listener from AdInstanceManager and silently drops
-    // a slightly delayed onUserEarnedReward callback. Defer disposal briefly
-    // only when dismissed without reward.
-    if (result.earned || result.failedToShow || result.timedOut) {
+    // expiry or safety timeout unregisters the listener from AdInstanceManager
+    // and silently drops a delayed onUserEarnedReward callback. Defer disposal
+    // briefly unless the reward already settled/applied or the ad failed to show.
+    if (result.earned || result.failedToShow || lateReviveApplied) {
       ad.dispose();
     } else {
       _deferDisposeForLateReward(ad);
     }
 
-    _showing = false;
-    _coordinator.releaseFullScreenAd();
-    _diag('releaseFullScreenAd +${settlement.elapsedMs}ms runId=$captureRunId');
+    releaseAttemptLockIfHeld(settlement.elapsedMs);
 
     late final LifeReviveOutcome outcome;
-    if (result.earned) {
-      final bool applied = await _applyReviveOnce(
-        captureRunId: captureRunId,
-        effectiveRevive: effectiveRevive,
-        source: 'settled',
-      );
+    if (result.earned || lateReviveApplied) {
+      final bool applied = lateReviveApplied ||
+          await _applyReviveOnce(
+            captureRunId: captureRunId,
+            effectiveRevive: effectiveRevive,
+            source: 'settled',
+          );
       if (applied) {
         outcome = const LifeReviveOutcome(
           revived: true,

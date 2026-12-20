@@ -154,6 +154,7 @@ class RewardedAdSettlement {
   bool _failedToShow = false;
   bool _timedOut = false;
   bool _settling = false;
+  bool _resultFinalized = false;
   bool _settled = false;
   String? _rewardType;
   num? _rewardAmount;
@@ -222,9 +223,9 @@ class RewardedAdSettlement {
         'type=${rewardType ?? "unknown"}, amount=${rewardAmount ?? "null"}';
     _emit(RewardedAdEvent.onUserEarnedReward, rewardDetail);
 
-    // If settlement already completed after grace window expired, route to the
-    // late-reward recovery hook so valid rewards are never silently thrown away.
-    if (_settled) {
+    // If settlement has already finalized (or passed its final grant check),
+    // route to the late-reward recovery hook so valid rewards are never dropped.
+    if (_settled || _resultFinalized) {
       if (!_lateRewardDispatched && onLateRewardEarned != null) {
         _lateRewardDispatched = true;
         _emit(RewardedAdEvent.lateRewardAfterSettle, rewardDetail);
@@ -334,7 +335,16 @@ class RewardedAdSettlement {
       await _grantFuture;
     }
 
+    // Re-check in case onUserEarnedReward arrived while awaiting _grantFuture.
+    if (_rewardEarned && _grantFuture == null) {
+      _startGrantOnce();
+      if (_grantFuture != null) {
+        await _grantFuture;
+      }
+    }
+
     if (_settled) return;
+    _resultFinalized = true;
     _settled = true;
 
     final RewardSettlementResult result = RewardSettlementResult(

@@ -385,4 +385,114 @@ void main() {
     expect(reviveAd.isReady, isTrue);
     reviveAd.dispose();
   });
+
+  test(
+      '9. canApply returning false skips revive without consuming per-run cap',
+      () async {
+    final _FakeCoordinator coordinator = _FakeCoordinator();
+    int reviveCalls = 0;
+    bool eligible = false;
+
+    final LifeReviveAd reviveAd = LifeReviveAd(
+      coordinator,
+      adLoader: (_) async => null,
+    );
+    reviveAd.setDefaultReviveHandler(
+      () => reviveCalls += 1,
+      canApply: () => eligible,
+    );
+
+    final _FakeRewardedAdHandle fake = _FakeRewardedAdHandle();
+    reviveAd.setPreloadedAdForTesting(fake);
+
+    final Future<LifeReviveOutcome> future = reviveAd.showForRevive();
+    await Future<void>.delayed(Duration.zero);
+    fake.triggerReward();
+    fake.triggerDismiss();
+
+    final LifeReviveOutcome outcome = await future;
+    expect(outcome.revived, isFalse);
+    expect(reviveCalls, 0);
+    expect(reviveAd.revivesUsedThisRun, 0);
+    expect(reviveAd.canReviveThisRun, isTrue);
+    expect(reviveAd.lastDebugReason, contains('game_not_revivable'));
+
+    // Once game is eligible again, a fresh revive ad still works in the same run.
+    eligible = true;
+    final _FakeRewardedAdHandle fake2 = _FakeRewardedAdHandle();
+    reviveAd.setPreloadedAdForTesting(fake2);
+    final Future<LifeReviveOutcome> second = reviveAd.showForRevive();
+    await Future<void>.delayed(Duration.zero);
+    fake2.triggerReward();
+    fake2.triggerDismiss();
+
+    final LifeReviveOutcome secondOutcome = await second;
+    expect(secondOutcome.revived, isTrue);
+    expect(reviveCalls, 1);
+    expect(reviveAd.revivesUsedThisRun, 1);
+    expect(reviveAd.canReviveThisRun, isFalse);
+    reviveAd.dispose();
+  });
+
+  test(
+      '10. Show safety timeout defers disposal so late reward still revives on same runId',
+      () async {
+    final _FakeCoordinator coordinator = _FakeCoordinator();
+    int reviveCalls = 0;
+    bool? lockStateDuringRevive;
+
+    final LifeReviveAd reviveAd = LifeReviveAd(
+      coordinator,
+      showSafetyTimeout: const Duration(milliseconds: 60),
+      graceWindow: const Duration(milliseconds: 50),
+      adLoader: (_) async => null,
+    );
+    reviveAd.setDefaultReviveHandler(() {
+      reviveCalls += 1;
+      lockStateDuringRevive = coordinator.isFullScreenAdShowing;
+    });
+
+    final _FakeRewardedAdHandle fake = _FakeRewardedAdHandle();
+    reviveAd.setPreloadedAdForTesting(fake);
+
+    final Future<LifeReviveOutcome> future = reviveAd.showForRevive();
+    final LifeReviveOutcome timeoutOutcome = await future;
+    expect(timeoutOutcome.revived, isFalse);
+    expect(fake.disposed, isFalse);
+    expect(reviveCalls, 0);
+
+    // Delayed reward after timeout on the same runId still revives cleanly.
+    fake.triggerReward();
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(reviveCalls, 1);
+    expect(lockStateDuringRevive, isFalse);
+    expect(reviveAd.revivesUsedThisRun, 1);
+    expect(fake.disposed, isTrue);
+    reviveAd.dispose();
+  });
+
+  test(
+      '11. onUserEarnedReward arriving during RewardedAdSettlement finalization routes to late recovery',
+      () async {
+    int lateCalls = 0;
+    final RewardedAdSettlement settlement = RewardedAdSettlement(
+      placementTag: 'ReviveTest',
+      deferGrantUntilDismissed: true,
+      graceWindow: const Duration(milliseconds: 40),
+      onGrantReward: () {},
+      onLateRewardEarned: (String? _, num? _) {
+        lateCalls += 1;
+      },
+    );
+
+    settlement.handleAdShowed();
+    settlement.handleAdDismissed();
+    final RewardSettlementResult result = await settlement.future;
+    expect(result.earned, isFalse);
+
+    settlement.handleUserEarnedReward(rewardType: 'revive', rewardAmount: 1);
+    await Future<void>.delayed(Duration.zero);
+    expect(lateCalls, 1);
+    settlement.dispose();
+  });
 }
