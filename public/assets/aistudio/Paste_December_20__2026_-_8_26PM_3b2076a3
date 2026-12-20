@@ -1,0 +1,496 @@
+dart test/ads_reward_delivery_test.dart test/ui_banner_ad_test.dart test/widget_test.dart
+Analyzing tap_flying_birds...                                           
+No issues found! (ran in 3.0s)
+00:03 +0: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/life_revive_ad_test.dart: 1. onUserEarnedReward before onAdDismissed defers revive until after dismiss and releaseFullScreenAd
+[ReviveDiag] revive_handler_registered registered=true hasCanApply=false hasVerify=false runId=0
+[ReviveDiag] txState idle->showingAd runId=0 (tx=1)
+[ReviveDiag] +0ms showCalled (mode=debug unit=PROD(.../8202) runId=0 tx=1)
+[ReviveDiag] ad_show_started runId=0 tx=1 state=showingAd mode=debug unit=PROD(.../8202) runId=0 tx=1
+[ReviveDiag] +2ms onAdShowed
+[ReviveDiag] ad_showed runId=0 tx=1 state=showingAd
+[ReviveDiag] +3ms onUserEarnedReward (type=revive, amount=1)
+[ReviveDiag] reward_callback_received runId=0 tx=1 state=showingAd type=revive, amount=1
+[ReviveDiag] txState showingAd->rewardReceived runId=0 (tx=1)
+[ReviveDiag] txState rewardReceived->waitingForDismissal runId=0 (tx=1)
+00:03 +0: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/ads_reward_delivery_test.dart: 1. onUserEarnedReward before onAdDismissedFullScreenContent grants reward once
+[ReviveDiag] txState idle->showingAd runId=0 (tx=1)
+[ReviveDiag] +0ms showCalled (mode=debug unit=PROD(.../8202) runId=0 tx=1)
+[ReviveDiag] ad_show_started runId=0 tx=1 state=showingAd mode=debug unit=PROD(.../8202) runId=0 tx=1
+[ReviveDiag] +2ms onAdShowed
+[ReviveDiag] ad_showed runId=0 tx=1 state=showingAd
+[ReviveDiag] +3ms onUserEarnedReward (type=life, amount=1)
+[ReviveDiag] reward_callback_received runId=0 tx=1 state=showingAd type=life, amount=1
+[ReviveDiag] txState showingAd->rewardReceived runId=0 (tx=1)
+[ReviveDiag] txState rewardReceived->waitingForDismissal runId=0 (tx=1)
+[ReviveDiag] +4ms duplicate onUserEarnedReward ignored
+[ReviveDiag] +4ms onAdDismissed
+[ReviveDiag] ad_dismissed runId=0 tx=1 state=waitingForDismissal
+[ReviveDiag] +4ms onRewardGranted
+[ReviveDiag] +5ms onRewardPersisted
+[ReviveDiag] settlement_completed runId=0 tx=1 state=waitingForDismissal earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] fullscreen_lock_released runId=0 tx=1 state=waitingForDismissal earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] txState waitingForDismissal->applyingRevive runId=0 (source=settled tx=1)
+[ReviveDiag] revive_validation_passed runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] revive_handler_called runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] revive_state_applied runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] bird_state_verified runId=0 tx=1 state=applyingRevive verified=handler_completed
+[ReviveDiag] txState applyingRevive->revived runId=0 (source=settled tx=1)
+[ReviveDiag] revive_completed runId=0 tx=1 state=revived source=settled used=1/1
+[ReviveDiag] loadStart mode=debug unit=PROD(.../8202)
+00:03 +1: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/ads_reward_delivery_test.dart: 2. onUserEarnedReward 200ms after onAdDismissedFullScreenContent still grants reward once
+[AdReward:StoreDiamond] +0ms showCalled (mode=debug unit=PROD(.../2334))
+[AdReward:StoreDiamond] +0ms onAdShowed
+[AdReward:StoreDiamond] +0ms onAdDismissed
+00:03 +1: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/life_revive_ad_test.dart: 1. onUserEarnedReward before onAdDismissed defers revive until after dismiss and releaseFullScreenAd
+[ReviveDiag] +31ms onAdDismissed
+[ReviveDiag] ad_dismissed runId=0 tx=1 state=waitingForDismissal
+[ReviveDiag] +32ms onRewardGranted
+[ReviveDiag] +33ms onRewardPersisted
+[ReviveDiag] settlement_completed runId=0 tx=1 state=waitingForDismissal earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] fullscreen_lock_released runId=0 tx=1 state=waitingForDismissal earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] txState waitingForDismissal->applyingRevive runId=0 (source=settled tx=1)
+[ReviveDiag] revive_validation_passed runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] revive_handler_called runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] revive_state_applied runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] bird_state_verified runId=0 tx=1 state=applyingRevive verified=handler_completed
+[ReviveDiag] txState applyingRevive->revived runId=0 (source=settled tx=1)
+[ReviveDiag] revive_completed runId=0 tx=1 state=revived source=settled used=1/1
+[ReviveDiag] loadStart mode=debug unit=PROD(.../8202)
+00:03 +2: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/life_revive_ad_test.dart: 2. onUserEarnedReward 800ms after onAdDismissed still revives cleanly inside 3500ms grace window
+[ReviveDiag] revive_handler_registered registered=true hasCanApply=false hasVerify=false runId=0
+[ReviveDiag] txState idle->showingAd runId=0 (tx=1)
+[ReviveDiag] +0ms showCalled (mode=debug unit=PROD(.../8202) runId=0 tx=1)
+[ReviveDiag] ad_show_started runId=0 tx=1 state=showingAd mode=debug unit=PROD(.../8202) runId=0 tx=1
+[ReviveDiag] +0ms onAdShowed
+[ReviveDiag] ad_showed runId=0 tx=1 state=showingAd
+[ReviveDiag] +0ms onAdDismissed
+[ReviveDiag] ad_dismissed runId=0 tx=1 state=showingAd
+00:03 +3: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/ads_reward_delivery_test.dart: 2. onUserEarnedReward 200ms after onAdDismissedFullScreenContent still grants reward once
+[AdReward:StoreDiamond] +202ms onUserEarnedReward (type=life, amount=1)
+[AdReward:StoreDiamond] +202ms onRewardGranted
+[AdReward:StoreDiamond] +202ms onRewardPersisted
+00:03 +4: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/ads_reward_delivery_test.dart: 3. Ad dismissed early without onUserEarnedReward grants nothing and keeps revive available
+[ReviveDiag] txState idle->showingAd runId=0 (tx=1)
+[ReviveDiag] +0ms showCalled (mode=debug unit=PROD(.../8202) runId=0 tx=1)
+[ReviveDiag] ad_show_started runId=0 tx=1 state=showingAd mode=debug unit=PROD(.../8202) runId=0 tx=1
+[ReviveDiag] +0ms onAdShowed
+[ReviveDiag] ad_showed runId=0 tx=1 state=showingAd
+[ReviveDiag] +0ms onAdDismissed
+[ReviveDiag] ad_dismissed runId=0 tx=1 state=showingAd
+[ReviveDiag] +122ms graceWindowExpired (grace=120ms)
+[ReviveDiag] settlement_completed runId=0 tx=1 state=showingAd earned=false failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] deferredDisposeForLateReward delay=30s runId=0
+[ReviveDiag] fullscreen_lock_released runId=0 tx=1 state=showingAd earned=false failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] txState showingAd->failed runId=0 (dismissed_without_reward)
+[ReviveDiag] lastDebugReason=dismissed_without_reward runId=0 state=failed
+[ReviveDiag] loadStart mode=debug unit=PROD(.../8202)
+00:04 +14: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/life_revive_ad_test.dart: 2. onUserEarnedReward 800ms after onAdDismissed still revives cleanly inside 3500ms grace window
+[ReviveDiag] +802ms onUserEarnedReward (type=revive, amount=1)
+[ReviveDiag] reward_callback_received runId=0 tx=1 state=showingAd type=revive, amount=1
+[ReviveDiag] txState showingAd->rewardReceived runId=0 (tx=1)
+[ReviveDiag] +803ms onRewardGranted
+[ReviveDiag] +803ms onRewardPersisted
+[ReviveDiag] settlement_completed runId=0 tx=1 state=rewardReceived earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] fullscreen_lock_released runId=0 tx=1 state=rewardReceived earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] txState rewardReceived->applyingRevive runId=0 (source=settled tx=1)
+[ReviveDiag] revive_validation_passed runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] revive_handler_called runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] revive_state_applied runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] bird_state_verified runId=0 tx=1 state=applyingRevive verified=handler_completed
+[ReviveDiag] txState applyingRevive->revived runId=0 (source=settled tx=1)
+[ReviveDiag] revive_completed runId=0 tx=1 state=revived source=settled used=1/1
+[ReviveDiag] loadStart mode=debug unit=PROD(.../8202)
+00:04 +15: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/life_revive_ad_test.dart: 3. onUserEarnedReward 2500ms after onAdDismissed (post-settle) on same runId still revives via onLateRewardEarned
+[ReviveDiag] revive_handler_registered registered=true hasCanApply=false hasVerify=false runId=0
+[ReviveDiag] txState idle->showingAd runId=0 (tx=1)
+[ReviveDiag] +0ms showCalled (mode=debug unit=PROD(.../8202) runId=0 tx=1)
+[ReviveDiag] ad_show_started runId=0 tx=1 state=showingAd mode=debug unit=PROD(.../8202) runId=0 tx=1
+[ReviveDiag] +0ms onAdShowed
+[ReviveDiag] ad_showed runId=0 tx=1 state=showingAd
+[ReviveDiag] +0ms onAdDismissed
+[ReviveDiag] ad_dismissed runId=0 tx=1 state=showingAd
+00:04 +15: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/ui_banner_ad_test.dart: 2. Banner renders when consented & enabled, hides and disposes during gameplay
+[BannerDiag:UiBanner] loadStart mode=debug unit=PROD(.../6718) width=800dp
+[BannerDiag:UiBanner] loadSucceeded customLoader width=800dp
+00:04 +16: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/ui_banner_ad_test.dart: 3. Banner hides and disposes while a full-screen ad is showing
+[BannerDiag:UiBanner] loadStart mode=debug unit=PROD(.../6718) width=800dp
+[BannerDiag:UiBanner] loadSucceeded customLoader width=800dp
+00:04 +17: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/ui_banner_ad_test.dart: 4. Load failure retries with backoff and cancels on dispose
+[BannerDiag:UiBanner] loadStart mode=debug unit=PROD(.../6718) width=800dp
+[BannerDiag:UiBanner] onAdFailedToLoad code=3 message=no_fill
+[BannerDiag:UiBanner] retryScheduled attempt=1 delay=5000ms
+[BannerDiag:UiBanner] loadStart mode=debug unit=PROD(.../6718) width=800dp
+[BannerDiag:UiBanner] onAdFailedToLoad code=3 message=no_fill
+[BannerDiag:UiBanner] retryScheduled attempt=2 delay=10000ms
+00:04 +19: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/ui_banner_ad_test.dart: 5. Top banner uses SafeArea(bottom: false) and notifies onVisibilityChanged
+[BannerDiag:UiBanner] loadStart mode=debug unit=PROD(.../6718) width=800dp
+[BannerDiag:UiBanner] loadSucceeded customLoader width=800dp
+00:04 +20: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/ads_reward_delivery_test.dart: 4. Unmounting RewardedAdButton mid-ad still executes revive callback and updates cap
+[ReviveDiag] revive_handler_registered registered=true hasCanApply=false hasVerify=false runId=0
+[ReviveDiag] txState idle->showingAd runId=0 (tx=1)
+[ReviveDiag] +0ms showCalled (mode=debug unit=PROD(.../8202) runId=0 tx=1)
+[ReviveDiag] ad_show_started runId=0 tx=1 state=showingAd mode=debug unit=PROD(.../8202) runId=0 tx=1
+[ReviveDiag] +0ms onAdShowed
+[ReviveDiag] ad_showed runId=0 tx=1 state=showingAd
+[ReviveDiag] +30ms onAdDismissed
+[ReviveDiag] ad_dismissed runId=0 tx=1 state=showingAd
+[ReviveDiag] +113ms onUserEarnedReward (type=life, amount=1)
+[ReviveDiag] reward_callback_received runId=0 tx=1 state=showingAd type=life, amount=1
+[ReviveDiag] txState showingAd->rewardReceived runId=0 (tx=1)
+[ReviveDiag] +113ms onRewardGranted
+[ReviveDiag] +114ms onRewardPersisted
+[ReviveDiag] settlement_completed runId=0 tx=1 state=rewardReceived earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] fullscreen_lock_released runId=0 tx=1 state=rewardReceived earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] txState rewardReceived->applyingRevive runId=0 (source=settled tx=1)
+[ReviveDiag] revive_validation_passed runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] revive_handler_called runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] revive_state_applied runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] bird_state_verified runId=0 tx=1 state=applyingRevive verified=handler_completed
+[ReviveDiag] txState applyingRevive->revived runId=0 (source=settled tx=1)
+[ReviveDiag] revive_completed runId=0 tx=1 state=revived source=settled used=1/1
+00:04 +21: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/ads_reward_delivery_test.dart: 5. Diamond ad awards exactly 5 Diamonds and persists via ProgressStorageService
+[AdReward:StoreDiamond] +0ms showCalled (mode=debug unit=PROD(.../2334))
+[AdReward:StoreDiamond] +0ms onAdShowed
+[AdReward:StoreDiamond] +0ms onUserEarnedReward (type=life, amount=1)
+[AdReward:StoreDiamond] +0ms onRewardGranted
+[AdReward:StoreDiamond] +84ms onAdDismissed
+[AdReward:StoreDiamond] +84ms onRewardPersisted
+00:04 +23: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/ads_reward_delivery_test.dart: 7. Revive cap resets cleanly when starting a new run
+[ReviveDiag] txState idle->showingAd runId=0 (tx=1)
+[ReviveDiag] +0ms showCalled (mode=debug unit=PROD(.../8202) runId=0 tx=1)
+[ReviveDiag] ad_show_started runId=0 tx=1 state=showingAd mode=debug unit=PROD(.../8202) runId=0 tx=1
+[ReviveDiag] +0ms onAdShowed
+[ReviveDiag] ad_showed runId=0 tx=1 state=showingAd
+[ReviveDiag] +0ms onUserEarnedReward (type=life, amount=1)
+[ReviveDiag] reward_callback_received runId=0 tx=1 state=showingAd type=life, amount=1
+[ReviveDiag] txState showingAd->rewardReceived runId=0 (tx=1)
+[ReviveDiag] txState rewardReceived->waitingForDismissal runId=0 (tx=1)
+[ReviveDiag] +0ms onAdDismissed
+[ReviveDiag] ad_dismissed runId=0 tx=1 state=waitingForDismissal
+[ReviveDiag] +0ms onRewardGranted
+[ReviveDiag] +0ms onRewardPersisted
+[ReviveDiag] settlement_completed runId=0 tx=1 state=waitingForDismissal earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] fullscreen_lock_released runId=0 tx=1 state=waitingForDismissal earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] txState waitingForDismissal->applyingRevive runId=0 (source=settled tx=1)
+[ReviveDiag] revive_validation_passed runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] revive_handler_called runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] revive_state_applied runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] bird_state_verified runId=0 tx=1 state=applyingRevive verified=handler_completed
+[ReviveDiag] txState applyingRevive->revived runId=0 (source=settled tx=1)
+[ReviveDiag] revive_completed runId=0 tx=1 state=revived source=settled used=1/1
+[ReviveDiag] loadStart mode=debug unit=PROD(.../8202)
+[ReviveDiag] txState revived->idle runId=1 (resetRunLimit)
+[ReviveDiag] txState idle->showingAd runId=1 (tx=2)
+[ReviveDiag] +0ms showCalled (mode=debug unit=PROD(.../8202) runId=1 tx=2)
+[ReviveDiag] ad_show_started runId=1 tx=2 state=showingAd mode=debug unit=PROD(.../8202) runId=1 tx=2
+[ReviveDiag] +0ms onAdShowed
+[ReviveDiag] ad_showed runId=1 tx=2 state=showingAd
+[ReviveDiag] loadFailed customLoader returned null
+[ReviveDiag] loadRetryScheduled attempt=1 delay=2000ms
+[ReviveDiag] +0ms onUserEarnedReward (type=life, amount=1)
+[ReviveDiag] reward_callback_received runId=1 tx=2 state=showingAd type=life, amount=1
+[ReviveDiag] txState showingAd->rewardReceived runId=1 (tx=2)
+[ReviveDiag] txState rewardReceived->waitingForDismissal runId=1 (tx=2)
+[ReviveDiag] +0ms onAdDismissed
+[ReviveDiag] ad_dismissed runId=1 tx=2 state=waitingForDismissal
+[ReviveDiag] +0ms onRewardGranted
+[ReviveDiag] +1ms onRewardPersisted
+[ReviveDiag] settlement_completed runId=1 tx=2 state=waitingForDismissal earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] fullscreen_lock_released runId=1 tx=2 state=waitingForDismissal earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] txState waitingForDismissal->applyingRevive runId=1 (source=settled tx=2)
+[ReviveDiag] revive_validation_passed runId=1 tx=2 state=applyingRevive source=settled
+[ReviveDiag] revive_handler_called runId=1 tx=2 state=applyingRevive source=settled
+[ReviveDiag] revive_state_applied runId=1 tx=2 state=applyingRevive source=settled
+[ReviveDiag] bird_state_verified runId=1 tx=2 state=applyingRevive verified=handler_completed
+[ReviveDiag] txState applyingRevive->revived runId=1 (source=settled tx=2)
+[ReviveDiag] revive_completed runId=1 tx=2 state=revived source=settled used=1/1
+00:05 +25: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/widget_test.dart: Tap Flying Bird shows Splash, clean Main Screen with Store & Home, unified Store tabs, redesigned Home without leaderboards, and starts game
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _TextWidgetFinder:<Found 0 widgets with text "Rank": []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///C:/Users/mohit/Placement%20Preparation/Development/Flutter%20Development/tap_flying_birds/test/widget_test.dart:571:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///C:/Users/mohit/Placement%20Preparation/Development/Flutter%20Development/tap_flying_birds/test/widget_test.dart line 571
+The test description was:
+  Tap Flying Bird shows Splash, clean Main Screen with Store & Home, unified Store tabs, redesigned
+  Home without leaderboards, and starts game
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:05 +25 -1: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/widget_test.dart: Tap Flying Bird shows Splash, clean Main Screen with Store & Home, unified Store tabs, redesigned Home without leaderboards, and starts game [E]
+  Test failed. See exception logs above.
+  The test description was: Tap Flying Bird shows Splash, clean Main Screen with Store & Home, unified Store tabs, redesigned Home without leaderboards, and starts game
+  
+
+To run this test again: C:\Users\mohit\Flutter\flutter\bin\cache\dart-sdk\bin\dart.exe test C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/widget_test.dart -p vm --plain-name "Tap Flying Bird shows Splash, clean Main Screen with Store & Home, unified Store tabs, redesigned Home without leaderboards, and starts game"
+00:05 +27 -1: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/widget_test.dart: AdMob config, per-run revive limit, 3-level interstitial cadence, and rewarded cooldown enforce rules cleanly
+[ReviveDiag] txState idle->revived runId=0 (testing)
+[ReviveDiag] txState revived->idle runId=1 (resetRunLimit)
+00:07 +29 -1: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/life_revive_ad_test.dart: 3. onUserEarnedReward 2500ms after onAdDismissed (post-settle) on same runId still revives via onLateRewardEarned
+[ReviveDiag] +3503ms graceWindowExpired (grace=3500ms)
+[ReviveDiag] settlement_completed runId=0 tx=1 state=showingAd earned=false failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] deferredDisposeForLateReward delay=30s runId=0
+[ReviveDiag] fullscreen_lock_released runId=0 tx=1 state=showingAd earned=false failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] txState showingAd->failed runId=0 (dismissed_without_reward)
+[ReviveDiag] lastDebugReason=dismissed_without_reward runId=0 state=failed
+[ReviveDiag] loadStart mode=debug unit=PROD(.../8202)
+[ReviveDiag] loadFailed customLoader returned null
+[ReviveDiag] loadRetryScheduled attempt=1 delay=2000ms
+[ReviveDiag] +3505ms onUserEarnedReward (type=revive, amount=1)
+[ReviveDiag] reward_callback_received runId=0 tx=1 state=failed type=revive, amount=1
+[ReviveDiag] +3505ms lateRewardAfterSettle (type=revive, amount=1)
+[ReviveDiag] reward_callback_received runId=0 tx=1 state=failed late=true type=revive amount=1
+[ReviveDiag] txState failed->applyingRevive runId=0 (source=late_post_settle tx=1)
+[ReviveDiag] revive_validation_passed runId=0 tx=1 state=applyingRevive source=late_post_settle
+[ReviveDiag] revive_handler_called runId=0 tx=1 state=applyingRevive source=late_post_settle
+[ReviveDiag] revive_state_applied runId=0 tx=1 state=applyingRevive source=late_post_settle
+[ReviveDiag] bird_state_verified runId=0 tx=1 state=applyingRevive verified=handler_completed
+[ReviveDiag] txState applyingRevive->revived runId=0 (source=late_post_settle tx=1)
+[ReviveDiag] revive_completed runId=0 tx=1 state=revived source=late_post_settle used=1/1
+00:08 +30 -1: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/life_revive_ad_test.dart: 4. Late onUserEarnedReward after a new run started (runId changed) is ignored
+[ReviveDiag] revive_handler_registered registered=true hasCanApply=false hasVerify=false runId=0
+[ReviveDiag] txState idle->showingAd runId=0 (tx=1)
+[ReviveDiag] +0ms showCalled (mode=debug unit=PROD(.../8202) runId=0 tx=1)
+[ReviveDiag] ad_show_started runId=0 tx=1 state=showingAd mode=debug unit=PROD(.../8202) runId=0 tx=1
+[ReviveDiag] +0ms onAdShowed
+[ReviveDiag] ad_showed runId=0 tx=1 state=showingAd
+[ReviveDiag] +0ms onAdDismissed
+[ReviveDiag] ad_dismissed runId=0 tx=1 state=showingAd
+[ReviveDiag] +82ms graceWindowExpired (grace=80ms)
+[ReviveDiag] settlement_completed runId=0 tx=1 state=showingAd earned=false failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] deferredDisposeForLateReward delay=30s runId=0
+[ReviveDiag] fullscreen_lock_released runId=0 tx=1 state=showingAd earned=false failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] txState showingAd->failed runId=0 (dismissed_without_reward)
+[ReviveDiag] lastDebugReason=dismissed_without_reward runId=0 state=failed
+[ReviveDiag] loadStart mode=debug unit=PROD(.../8202)
+[ReviveDiag] txState failed->idle runId=1 (resetRunLimit)
+[ReviveDiag] +83ms onUserEarnedReward (type=revive, amount=1)
+[ReviveDiag] reward_callback_received runId=0 tx=1 state=idle type=revive, amount=1
+[ReviveDiag] +83ms lateRewardAfterSettle (type=revive, amount=1)
+[ReviveDiag] reward_callback_received runId=0 tx=1 state=idle late=true type=revive amount=1
+[ReviveDiag] lastDebugReason=stale_run runId=1 state=idle
+[ReviveDiag] revive_failed runId=0 currentRun=1 tx=1 state=idle source=late_post_settle reason=stale_run
+[ReviveDiag] loadFailed customLoader returned null
+[ReviveDiag] loadRetryScheduled attempt=1 delay=2000ms
+00:08 +31 -1: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/life_revive_ad_test.dart: 5. Ad dismissed early without reward does not revive and keeps button available
+[ReviveDiag] revive_handler_registered registered=true hasCanApply=false hasVerify=false runId=0
+[ReviveDiag] txState idle->showingAd runId=0 (tx=1)
+[ReviveDiag] +0ms showCalled (mode=debug unit=PROD(.../8202) runId=0 tx=1)
+[ReviveDiag] ad_show_started runId=0 tx=1 state=showingAd mode=debug unit=PROD(.../8202) runId=0 tx=1
+[ReviveDiag] +0ms onAdShowed
+[ReviveDiag] ad_showed runId=0 tx=1 state=showingAd
+[ReviveDiag] +0ms onAdDismissed
+[ReviveDiag] ad_dismissed runId=0 tx=1 state=showingAd
+[ReviveDiag] +101ms graceWindowExpired (grace=100ms)
+[ReviveDiag] settlement_completed runId=0 tx=1 state=showingAd earned=false failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] deferredDisposeForLateReward delay=30s runId=0
+[ReviveDiag] fullscreen_lock_released runId=0 tx=1 state=showingAd earned=false failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] txState showingAd->failed runId=0 (dismissed_without_reward)
+[ReviveDiag] lastDebugReason=dismissed_without_reward runId=0 state=failed
+[ReviveDiag] loadStart mode=debug unit=PROD(.../8202)
+00:09 +32 -1: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/life_revive_ad_test.dart: 6. RewardedAdButton unmounting mid-ad still invokes game-level revive handler once
+[ReviveDiag] revive_handler_registered registered=true hasCanApply=false hasVerify=false runId=0
+[ReviveDiag] txState idle->showingAd runId=0 (tx=1)
+[ReviveDiag] +0ms showCalled (mode=debug unit=PROD(.../8202) runId=0 tx=1)
+[ReviveDiag] ad_show_started runId=0 tx=1 state=showingAd mode=debug unit=PROD(.../8202) runId=0 tx=1
+[ReviveDiag] +0ms onAdShowed
+[ReviveDiag] ad_showed runId=0 tx=1 state=showingAd
+[ReviveDiag] +18ms onUserEarnedReward (type=revive, amount=1)
+[ReviveDiag] reward_callback_received runId=0 tx=1 state=showingAd type=revive, amount=1
+[ReviveDiag] txState showingAd->rewardReceived runId=0 (tx=1)
+[ReviveDiag] txState rewardReceived->waitingForDismissal runId=0 (tx=1)
+[ReviveDiag] +18ms onAdDismissed
+[ReviveDiag] ad_dismissed runId=0 tx=1 state=waitingForDismissal
+[ReviveDiag] +18ms onRewardGranted
+[ReviveDiag] +18ms onRewardPersisted
+[ReviveDiag] settlement_completed runId=0 tx=1 state=waitingForDismissal earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] fullscreen_lock_released runId=0 tx=1 state=waitingForDismissal earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] txState waitingForDismissal->applyingRevive runId=0 (source=settled tx=1)
+[ReviveDiag] revive_validation_passed runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] revive_handler_called runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] revive_state_applied runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] bird_state_verified runId=0 tx=1 state=applyingRevive verified=handler_completed
+[ReviveDiag] txState applyingRevive->revived runId=0 (source=settled tx=1)
+[ReviveDiag] revive_completed runId=0 tx=1 state=revived source=settled used=1/1
+00:09 +33 -1: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/life_revive_ad_test.dart: 7. Exponential backoff retry triggers on load failure and cancels cleanly on dispose
+[ReviveDiag] loadStart mode=debug unit=PROD(.../8202)
+[ReviveDiag] loadFailed customLoader returned null
+[ReviveDiag] loadRetryScheduled attempt=1 delay=40ms
+[ReviveDiag] loadStart mode=debug unit=PROD(.../8202)
+[ReviveDiag] loadFailed customLoader returned null
+[ReviveDiag] loadRetryScheduled attempt=2 delay=80ms
+00:09 +34 -1: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/life_revive_ad_test.dart: 8. Expired ad (>55 minutes old) is discarded and reloaded
+[ReviveDiag] discardingExpiredAd age=56m limit=55m
+[ReviveDiag] lastDebugReason=ad_not_ready runId=0 state=idle
+[ReviveDiag] loadStart mode=debug unit=PROD(.../8202)
+[ReviveDiag] loadSucceeded customLoader
+00:09 +35 -1: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/life_revive_ad_test.dart: 9. canApply returning false skips revive without consuming per-run cap
+[ReviveDiag] revive_handler_registered registered=true hasCanApply=true hasVerify=false runId=0
+[ReviveDiag] txState idle->showingAd runId=0 (tx=1)
+[ReviveDiag] +0ms showCalled (mode=debug unit=PROD(.../8202) runId=0 tx=1)
+[ReviveDiag] ad_show_started runId=0 tx=1 state=showingAd mode=debug unit=PROD(.../8202) runId=0 tx=1
+[ReviveDiag] +0ms onAdShowed
+[ReviveDiag] ad_showed runId=0 tx=1 state=showingAd
+[ReviveDiag] +0ms onUserEarnedReward (type=revive, amount=1)
+[ReviveDiag] reward_callback_received runId=0 tx=1 state=showingAd type=revive, amount=1
+[ReviveDiag] txState showingAd->rewardReceived runId=0 (tx=1)
+[ReviveDiag] txState rewardReceived->waitingForDismissal runId=0 (tx=1)
+[ReviveDiag] +0ms onAdDismissed
+[ReviveDiag] ad_dismissed runId=0 tx=1 state=waitingForDismissal
+[ReviveDiag] +0ms onRewardGranted
+[ReviveDiag] +0ms onRewardPersisted
+[ReviveDiag] settlement_completed runId=0 tx=1 state=waitingForDismissal earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] fullscreen_lock_released runId=0 tx=1 state=waitingForDismissal earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] txState waitingForDismissal->failed runId=0 (game_not_revivable)
+[ReviveDiag] lastDebugReason=game_not_revivable runId=0 state=failed
+[ReviveDiag] revive_failed runId=0 tx=1 state=failed source=settled reason=game_not_revivable
+[ReviveDiag] loadStart mode=debug unit=PROD(.../8202)
+[ReviveDiag] txState failed->showingAd runId=0 (tx=2)
+[ReviveDiag] +0ms showCalled (mode=debug unit=PROD(.../8202) runId=0 tx=2)
+[ReviveDiag] ad_show_started runId=0 tx=2 state=showingAd mode=debug unit=PROD(.../8202) runId=0 tx=2
+[ReviveDiag] +0ms onAdShowed
+[ReviveDiag] ad_showed runId=0 tx=2 state=showingAd
+[ReviveDiag] loadFailed customLoader returned null
+[ReviveDiag] loadRetryScheduled attempt=1 delay=2000ms
+[ReviveDiag] +0ms onUserEarnedReward (type=revive, amount=1)
+[ReviveDiag] reward_callback_received runId=0 tx=2 state=showingAd type=revive, amount=1
+[ReviveDiag] txState showingAd->rewardReceived runId=0 (tx=2)
+[ReviveDiag] txState rewardReceived->waitingForDismissal runId=0 (tx=2)
+[ReviveDiag] +0ms onAdDismissed
+[ReviveDiag] ad_dismissed runId=0 tx=2 state=waitingForDismissal
+[ReviveDiag] +0ms onRewardGranted
+[ReviveDiag] +0ms onRewardPersisted
+[ReviveDiag] settlement_completed runId=0 tx=2 state=waitingForDismissal earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] fullscreen_lock_released runId=0 tx=2 state=waitingForDismissal earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] txState waitingForDismissal->applyingRevive runId=0 (source=settled tx=2)
+[ReviveDiag] revive_validation_passed runId=0 tx=2 state=applyingRevive source=settled
+[ReviveDiag] revive_handler_called runId=0 tx=2 state=applyingRevive source=settled
+[ReviveDiag] revive_state_applied runId=0 tx=2 state=applyingRevive source=settled
+[ReviveDiag] bird_state_verified runId=0 tx=2 state=applyingRevive verified=handler_completed
+[ReviveDiag] txState applyingRevive->revived runId=0 (source=settled tx=2)
+[ReviveDiag] revive_completed runId=0 tx=2 state=revived source=settled used=1/1
+00:09 +36 -1: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/life_revive_ad_test.dart: 10. Show safety timeout defers disposal so late reward still revives on same runId
+[ReviveDiag] revive_handler_registered registered=true hasCanApply=false hasVerify=false runId=0
+[ReviveDiag] txState idle->showingAd runId=0 (tx=1)
+[ReviveDiag] +0ms showCalled (mode=debug unit=PROD(.../8202) runId=0 tx=1)
+[ReviveDiag] ad_show_started runId=0 tx=1 state=showingAd mode=debug unit=PROD(.../8202) runId=0 tx=1
+[ReviveDiag] +0ms onAdShowed
+[ReviveDiag] ad_showed runId=0 tx=1 state=showingAd
+[ReviveDiag] +62ms showSafetyTimeout (timeout=0s, adShowed=true)
+[ReviveDiag] settlement_completed runId=0 tx=1 state=showingAd earned=false failedToShow=false timedOut=true adShowed=true
+[ReviveDiag] deferredDisposeForLateReward delay=30s runId=0
+[ReviveDiag] fullscreen_lock_released runId=0 tx=1 state=showingAd earned=false failedToShow=false timedOut=true adShowed=true
+[ReviveDiag] txState showingAd->failed runId=0 (show_safety_timeout)
+[ReviveDiag] lastDebugReason=show_safety_timeout runId=0 state=failed
+[ReviveDiag] loadStart mode=debug unit=PROD(.../8202)
+[ReviveDiag] +63ms onUserEarnedReward (type=revive, amount=1)
+[ReviveDiag] reward_callback_received runId=0 tx=1 state=failed type=revive, amount=1
+[ReviveDiag] +63ms lateRewardAfterSettle (type=revive, amount=1)
+[ReviveDiag] reward_callback_received runId=0 tx=1 state=failed late=true type=revive amount=1
+[ReviveDiag] txState failed->applyingRevive runId=0 (source=late_post_settle tx=1)
+[ReviveDiag] revive_validation_passed runId=0 tx=1 state=applyingRevive source=late_post_settle
+[ReviveDiag] revive_handler_called runId=0 tx=1 state=applyingRevive source=late_post_settle
+[ReviveDiag] loadFailed customLoader returned null
+[ReviveDiag] loadRetryScheduled attempt=1 delay=2000ms
+[ReviveDiag] revive_state_applied runId=0 tx=1 state=applyingRevive source=late_post_settle
+[ReviveDiag] bird_state_verified runId=0 tx=1 state=applyingRevive verified=handler_completed
+[ReviveDiag] txState applyingRevive->revived runId=0 (source=late_post_settle tx=1)
+[ReviveDiag] revive_completed runId=0 tx=1 state=revived source=late_post_settle used=1/1
+00:09 +37 -1: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/life_revive_ad_test.dart: 11. onUserEarnedReward arriving during RewardedAdSettlement finalization routes to late recovery
+[AdReward:ReviveTest] +0ms onAdShowed
+[AdReward:ReviveTest] +0ms onAdDismissed
+[AdReward:ReviveTest] +41ms graceWindowExpired (grace=40ms)
+[AdReward:ReviveTest] +42ms onUserEarnedReward (type=revive, amount=1)
+[AdReward:ReviveTest] +42ms lateRewardAfterSettle (type=revive, amount=1)
+00:09 +38 -1: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/life_revive_ad_test.dart: 12. verifyApplied returning false keeps revive cap unused and transitions to failed
+[ReviveDiag] revive_handler_registered registered=true hasCanApply=false hasVerify=true runId=0
+[ReviveDiag] txState idle->showingAd runId=0 (tx=1)
+[ReviveDiag] +0ms showCalled (mode=debug unit=PROD(.../8202) runId=0 tx=1)
+[ReviveDiag] ad_show_started runId=0 tx=1 state=showingAd mode=debug unit=PROD(.../8202) runId=0 tx=1
+[ReviveDiag] +0ms onAdShowed
+[ReviveDiag] ad_showed runId=0 tx=1 state=showingAd
+[ReviveDiag] +0ms onUserEarnedReward (type=revive, amount=1)
+[ReviveDiag] reward_callback_received runId=0 tx=1 state=showingAd type=revive, amount=1
+[ReviveDiag] txState showingAd->rewardReceived runId=0 (tx=1)
+[ReviveDiag] txState rewardReceived->waitingForDismissal runId=0 (tx=1)
+[ReviveDiag] +0ms onAdDismissed
+[ReviveDiag] ad_dismissed runId=0 tx=1 state=waitingForDismissal
+[ReviveDiag] +0ms onRewardGranted
+[ReviveDiag] +0ms onRewardPersisted
+[ReviveDiag] settlement_completed runId=0 tx=1 state=waitingForDismissal earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] fullscreen_lock_released runId=0 tx=1 state=waitingForDismissal earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] txState waitingForDismissal->applyingRevive runId=0 (source=settled tx=1)
+[ReviveDiag] revive_validation_passed runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] revive_handler_called runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] revive_state_applied runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] txState applyingRevive->failed runId=0 (bird_state_verification_failed)
+[ReviveDiag] lastDebugReason=bird_state_verification_failed runId=0 state=failed
+[ReviveDiag] revive_failed runId=0 tx=1 state=failed reason=bird_state_verification_failed
+[ReviveDiag] loadStart mode=debug unit=PROD(.../8202)
+[ReviveDiag] txState failed->showingAd runId=0 (tx=2)
+[ReviveDiag] +0ms showCalled (mode=debug unit=PROD(.../8202) runId=0 tx=2)
+[ReviveDiag] ad_show_started runId=0 tx=2 state=showingAd mode=debug unit=PROD(.../8202) runId=0 tx=2
+[ReviveDiag] +0ms onAdShowed
+[ReviveDiag] ad_showed runId=0 tx=2 state=showingAd
+[ReviveDiag] loadFailed customLoader returned null
+[ReviveDiag] loadRetryScheduled attempt=1 delay=2000ms
+[ReviveDiag] +0ms onUserEarnedReward (type=revive, amount=1)
+[ReviveDiag] reward_callback_received runId=0 tx=2 state=showingAd type=revive, amount=1
+[ReviveDiag] txState showingAd->rewardReceived runId=0 (tx=2)
+[ReviveDiag] txState rewardReceived->waitingForDismissal runId=0 (tx=2)
+[ReviveDiag] +0ms onAdDismissed
+[ReviveDiag] ad_dismissed runId=0 tx=2 state=waitingForDismissal
+[ReviveDiag] +0ms onRewardGranted
+[ReviveDiag] +0ms onRewardPersisted
+[ReviveDiag] settlement_completed runId=0 tx=2 state=waitingForDismissal earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] fullscreen_lock_released runId=0 tx=2 state=waitingForDismissal earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] txState waitingForDismissal->applyingRevive runId=0 (source=settled tx=2)
+[ReviveDiag] revive_validation_passed runId=0 tx=2 state=applyingRevive source=settled
+[ReviveDiag] revive_handler_called runId=0 tx=2 state=applyingRevive source=settled
+[ReviveDiag] revive_state_applied runId=0 tx=2 state=applyingRevive source=settled
+[ReviveDiag] bird_state_verified runId=0 tx=2 state=applyingRevive verified=true
+[ReviveDiag] txState applyingRevive->revived runId=0 (source=settled tx=2)
+[ReviveDiag] revive_completed runId=0 tx=2 state=revived source=settled used=1/1
+00:09 +39 -1: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/life_revive_ad_test.dart: 13. Restarting run (resetRunLimit) while async revive handler is in flight does not consume new run cap
+[ReviveDiag] revive_handler_registered registered=true hasCanApply=false hasVerify=false runId=0
+[ReviveDiag] txState idle->showingAd runId=0 (tx=1)
+[ReviveDiag] +0ms showCalled (mode=debug unit=PROD(.../8202) runId=0 tx=1)
+[ReviveDiag] ad_show_started runId=0 tx=1 state=showingAd mode=debug unit=PROD(.../8202) runId=0 tx=1
+[ReviveDiag] +0ms onAdShowed
+[ReviveDiag] ad_showed runId=0 tx=1 state=showingAd
+[ReviveDiag] +0ms onUserEarnedReward (type=revive, amount=1)
+[ReviveDiag] reward_callback_received runId=0 tx=1 state=showingAd type=revive, amount=1
+[ReviveDiag] txState showingAd->rewardReceived runId=0 (tx=1)
+[ReviveDiag] txState rewardReceived->waitingForDismissal runId=0 (tx=1)
+[ReviveDiag] +0ms onAdDismissed
+[ReviveDiag] ad_dismissed runId=0 tx=1 state=waitingForDismissal
+[ReviveDiag] +0ms onRewardGranted
+[ReviveDiag] +0ms onRewardPersisted
+[ReviveDiag] settlement_completed runId=0 tx=1 state=waitingForDismissal earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] fullscreen_lock_released runId=0 tx=1 state=waitingForDismissal earned=true failedToShow=false timedOut=false adShowed=true
+[ReviveDiag] txState waitingForDismissal->applyingRevive runId=0 (source=settled tx=1)
+[ReviveDiag] revive_validation_passed runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] revive_handler_called runId=0 tx=1 state=applyingRevive source=settled
+[ReviveDiag] txState applyingRevive->idle runId=1 (resetRunLimit)
+[ReviveDiag] loadStart mode=debug unit=PROD(.../8202)
+[ReviveDiag] loadFailed customLoader returned null
+[ReviveDiag] loadRetryScheduled attempt=1 delay=2000ms
+[ReviveDiag] txState idle->failed runId=1 (stale_run_after_apply)
+[ReviveDiag] lastDebugReason=stale_run runId=1 state=failed
+[ReviveDiag] revive_failed runId=0 currentRun=1 tx=1 state=failed reason=stale_run_after_apply
+00:09 +40 -1: C:/Users/mohit/Placement Preparation/Development/Flutter Development/tap_flying_birds/test/life_revive_ad_test.dart: 14. showSafetyTimeout fires even if onAdShowed never fires and unlocks full-screen state
+[AdReward:ReviveNoShow] +0ms showCalled (test_no_onAdShowed)
+[AdReward:ReviveNoShow] +50ms showSafetyTimeout (timeout=0s, adShowed=false)
+[AdReward:ReviveNoShow] +51ms onUserEarnedReward (type=revive, amount=1)
+[AdReward:ReviveNoShow] +51ms lateRewardAfterSettle (type=revive, amount=1)
+00:10 +41 -1: Some tests failed. 

@@ -562,10 +562,15 @@ void main() {
     expect(find.textContaining('%'), findsOneWidget);
     expect(find.text('Play'), findsNothing);
 
-    // 2. Main Screen
-    for (int i = 0; i < 24; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
+    // 2. Main Screen (SplashScreen clamps ticker dt to 50ms/frame and needs
+    //    1.45s minDisplaySeconds + 0.34s exit fade to transition cleanly).
+    for (int i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      if (find.text('Play').evaluate().isNotEmpty) {
+        break;
+      }
     }
+    await tester.pump();
 
     expect(find.text('Tap Flying Bird'), findsWidgets);
     expect(find.text('Rank'), findsOneWidget);

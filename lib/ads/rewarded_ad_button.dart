@@ -81,10 +81,20 @@ class _RewardedAdButtonState extends State<RewardedAdButton> {
   }
 
   Future<void> _handlePressed() async {
+    final bool isRevive = widget.placement == RewardedAdPlacement.revive;
+    if (isRevive) {
+      final LifeReviveAd reviveAd = widget.adsManager.lifeReviveAd;
+      debugPrint(
+        '[ReviveDiag] revive_button_tapped runId=${reviveAd.currentRunId} '
+        'state=${reviveAd.transactionState.name} isReady=${reviveAd.isReady} '
+        'tapInProgress=$_tapInProgress '
+        'fullScreenShowing=${widget.adsManager.isFullScreenAdShowing}',
+      );
+    }
     if (_tapInProgress || widget.adsManager.isFullScreenAdShowing) return;
     setState(() => _tapInProgress = true);
     try {
-      if (widget.placement == RewardedAdPlacement.revive) {
+      if (isRevive) {
         // Settlement invokes widget.onReviveEarned (or AdsManager's game-level
         // handler) directly, completely independent of this widget's `mounted`.
         final LifeReviveOutcome outcome =

@@ -39,6 +39,19 @@ class GoogleRewardedAdHandle implements RewardedAdHandle {
 
   final RewardedAd _ad;
   bool _disposed = false;
+  int? _diagTxId;
+  int? _diagRunId;
+  String _diagPrefix = '[ReviveDiag]';
+
+  void setDiagContext({
+    required int transactionId,
+    required int runId,
+    String prefix = '[ReviveDiag]',
+  }) {
+    _diagTxId = transactionId;
+    _diagRunId = runId;
+    _diagPrefix = prefix;
+  }
 
   @override
   Future<void> show({
@@ -49,25 +62,56 @@ class GoogleRewardedAdHandle implements RewardedAdHandle {
     required void Function({int? code, String? message}) onFailedToShow,
   }) async {
     if (_disposed) {
+      debugPrint(
+        '$_diagPrefix admob_show_skipped_disposed '
+        'tx=${_diagTxId ?? "n/a"} runId=${_diagRunId ?? "n/a"}',
+      );
       onFailedToShow(message: 'ad_disposed');
       return;
     }
 
     _ad.fullScreenContentCallback = FullScreenContentCallback<RewardedAd>(
-      onAdShowedFullScreenContent: (RewardedAd _) => onShowed(),
-      onAdDismissedFullScreenContent: (RewardedAd _) => onDismissed(),
+      onAdShowedFullScreenContent: (RewardedAd _) {
+        debugPrint(
+          '$_diagPrefix admob_onAdShowedFullScreenContent '
+          'tx=${_diagTxId ?? "n/a"} runId=${_diagRunId ?? "n/a"}',
+        );
+        onShowed();
+      },
+      onAdDismissedFullScreenContent: (RewardedAd _) {
+        debugPrint(
+          '$_diagPrefix admob_onAdDismissedFullScreenContent '
+          'tx=${_diagTxId ?? "n/a"} runId=${_diagRunId ?? "n/a"}',
+        );
+        onDismissed();
+      },
       onAdFailedToShowFullScreenContent: (RewardedAd _, AdError error) {
+        debugPrint(
+          '$_diagPrefix admob_onAdFailedToShowFullScreenContent '
+          'tx=${_diagTxId ?? "n/a"} runId=${_diagRunId ?? "n/a"} '
+          'code=${error.code} message=${error.message}',
+        );
         onFailedToShow(code: error.code, message: error.message);
       },
     );
 
     await _ad.show(
       onUserEarnedReward: (AdWithoutView _, RewardItem reward) {
+        debugPrint(
+          '$_diagPrefix admob_reward_callback_received '
+          'tx=${_diagTxId ?? "n/a"} runId=${_diagRunId ?? "n/a"} '
+          'rewardAmount=${reward.amount} rewardType=${reward.type}',
+        );
         onUserEarnedReward(
           rewardType: reward.type,
           rewardAmount: reward.amount,
         );
       },
+    );
+
+    debugPrint(
+      '$_diagPrefix admob_show_future_completed '
+      'tx=${_diagTxId ?? "n/a"} runId=${_diagRunId ?? "n/a"}',
     );
   }
 
@@ -75,6 +119,10 @@ class GoogleRewardedAdHandle implements RewardedAdHandle {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    debugPrint(
+      '$_diagPrefix admob_ad_disposed '
+      'tx=${_diagTxId ?? "n/a"} runId=${_diagRunId ?? "n/a"}',
+    );
     _ad.dispose();
   }
 }
@@ -167,6 +215,8 @@ class RewardedAdSettlement {
   int? _errorCode;
   String? _errorMessage;
   Object? _grantError;
+  int? _showedAtMs;
+  int? _dismissedAtMs;
 
   bool get hasAdShowed => _adShowed;
   bool get isDismissed => _dismissed;
@@ -176,6 +226,13 @@ class RewardedAdSettlement {
   bool get rewardPersisted => _rewardPersisted;
   bool get isSettled => _settled;
   int get elapsedMs => _stopwatch.elapsedMilliseconds;
+  int? get watchDurationMs {
+    final int? showed = _showedAtMs;
+    final int? dismissed = _dismissedAtMs;
+    if (showed == null || dismissed == null || dismissed < showed) return null;
+    return dismissed - showed;
+  }
+
   Future<RewardSettlementResult> get future => _completer.future;
 
   String get _tag => logPrefix ?? '[AdReward:$placementTag]';
@@ -222,6 +279,7 @@ class RewardedAdSettlement {
       _stopwatch.start();
     }
     _adShowed = true;
+    _showedAtMs ??= _stopwatch.elapsedMilliseconds;
     _emit(RewardedAdEvent.onAdShowed);
     // Restart the safety timer once the ad actually renders on screen so a
     // slow load/present phase does not shorten the video watch window.
@@ -243,6 +301,7 @@ class RewardedAdSettlement {
 
     final String rewardDetail =
         'type=${rewardType ?? "unknown"}, amount=${rewardAmount ?? "null"}';
+    debugPrint('$_tag +${_stopwatch.elapsedMilliseconds}ms reward_recorded ($rewardDetail)');
     _emit(RewardedAdEvent.onUserEarnedReward, rewardDetail);
 
     // If settlement has already finalized (or passed its final grant check),
@@ -280,9 +339,14 @@ class RewardedAdSettlement {
   void handleAdDismissed() {
     if (_dismissed || _settled) return;
     _dismissed = true;
+    _dismissedAtMs = _stopwatch.elapsedMilliseconds;
     _safetyTimer?.cancel();
     _safetyTimer = null;
-    _emit(RewardedAdEvent.onAdDismissed);
+    final int? watchedMs = watchDurationMs;
+    _emit(
+      RewardedAdEvent.onAdDismissed,
+      watchedMs == null ? null : 'watchDurationMs=$watchedMs',
+    );
 
     if (_rewardEarned) {
       unawaited(_settleNow());
@@ -332,6 +396,7 @@ class RewardedAdSettlement {
       try {
         await onGrantReward();
         _rewardPersisted = true;
+        debugPrint('$_tag +${_stopwatch.elapsedMilliseconds}ms reward_persisted');
         _emit(RewardedAdEvent.onRewardPersisted);
       } catch (e, st) {
         _grantError = e;
@@ -346,6 +411,12 @@ class RewardedAdSettlement {
   Future<void> _settleNow() async {
     if (_settled || _settling) return;
     _settling = true;
+    debugPrint(
+      '$_tag +${_stopwatch.elapsedMilliseconds}ms settlement_started '
+      '(rewardEarned=$_rewardEarned, dismissed=$_dismissed, '
+      'failedToShow=$_failedToShow, timedOut=$_timedOut, '
+      'watchDurationMs=${watchDurationMs ?? "n/a"})',
+    );
     _graceTimer?.cancel();
     _graceTimer = null;
     _safetyTimer?.cancel();

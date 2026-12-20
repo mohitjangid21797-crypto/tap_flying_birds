@@ -562,10 +562,6 @@ class LifeReviveAd extends ChangeNotifier {
     }
     if (captureRunId != _currentRunId) {
       _pendingReviveRejected = false;
-      _setTransactionState(
-        ReviveTransactionState.failed,
-        'stale_run_after_apply',
-      );
       _recordDebugReason('stale_run');
       _diag(
         'revive_failed runId=$captureRunId currentRun=$_currentRunId '
@@ -823,6 +819,14 @@ class LifeReviveAd extends ChangeNotifier {
       'runId=$captureRunId tx=$transactionId',
     );
 
+    if (ad is GoogleRewardedAdHandle) {
+      ad.setDiagContext(
+        transactionId: transactionId,
+        runId: captureRunId,
+        prefix: '[ReviveDiag]',
+      );
+    }
+
     try {
       await ad.show(
         onShowed: settlement.handleAdShowed,
@@ -839,7 +843,8 @@ class LifeReviveAd extends ChangeNotifier {
       'settlement_completed runId=$captureRunId tx=$transactionId '
       'state=${_transactionState.name} earned=${result.earned} '
       'failedToShow=${result.failedToShow} timedOut=${result.timedOut} '
-      'adShowed=${result.adShowed}',
+      'adShowed=${result.adShowed} '
+      'watchDurationMs=${settlement.watchDurationMs ?? "n/a"}',
     );
 
     // Defer ad disposal when neither reward nor show-failure occurred (covers
