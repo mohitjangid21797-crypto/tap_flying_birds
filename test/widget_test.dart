@@ -557,8 +557,8 @@ void main() {
     await tester.pumpWidget(const FlappyBirdApp());
     await tester.pump();
 
-    // 1. Splash screen
-    expect(find.text('Tap Flying Bird'), findsOneWidget);
+    // 1. Splash screen (outlined title uses stroke + fill Text layers)
+    expect(find.text('Tap Flying Bird'), findsWidgets);
     expect(find.textContaining('%'), findsOneWidget);
     expect(find.text('Play'), findsNothing);
 
