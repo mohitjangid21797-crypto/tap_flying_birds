@@ -268,6 +268,7 @@ void main() {
       (WidgetTester tester) async {
     final AdsManager manager = AdsManager(
       rewardGraceWindow: const Duration(milliseconds: 250),
+      lifeReviveAdLoader: (_) async => null,
     );
     int reviveCalls = 0;
     bool showButton = true;

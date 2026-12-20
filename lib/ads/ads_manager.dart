@@ -17,6 +17,7 @@ class AdsManager extends ChangeNotifier implements AdsCoordinator {
   AdsManager({
     int interstitialLevelInterval = AdConfig.defaultInterstitialLevelInterval,
     Duration rewardGraceWindow = AdConfig.rewardSettlementGraceWindow,
+    RewardedAdLoadFn? lifeReviveAdLoader,
   }) {
     diamondRewardedAds = DiamondRewardedAds(
       this,
@@ -33,6 +34,7 @@ class AdsManager extends ChangeNotifier implements AdsCoordinator {
     lifeReviveAd = LifeReviveAd(
       this,
       graceWindow: rewardGraceWindow,
+      adLoader: lifeReviveAdLoader,
     );
     levelUpInterstitial = LevelUpInterstitial(
       this,
