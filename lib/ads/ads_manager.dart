@@ -98,7 +98,6 @@ class AdsManager extends ChangeNotifier implements AdsCoordinator {
     if (!AdConfig.isAndroidSupported) {
       _canRequestAds = false;
       diamondRewardedAds.enableAndPreload();
-      levelUpBonusAd.enableAndPreload();
       lifeReviveAd.enableAndPreload();
       levelUpInterstitial.enableAndPreload();
       _safeNotify();
@@ -201,7 +200,6 @@ class AdsManager extends ChangeNotifier implements AdsCoordinator {
       );
     }
     diamondRewardedAds.enableAndPreload();
-    levelUpBonusAd.enableAndPreload();
     lifeReviveAd.enableAndPreload();
     levelUpInterstitial.enableAndPreload();
     _safeNotify();

@@ -9,7 +9,6 @@ import '../ads/ad_config.dart';
 import '../ads/ads_manager.dart';
 import '../ads/life_revive_ad.dart';
 import '../ads/rewarded_ad_button.dart';
-import '../ads/rewarded_ads.dart';
 import '../ads/ui_banner_ad.dart';
 import 'bird_shop.dart';
 import 'coin_icon.dart';
@@ -188,8 +187,6 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
   int? _completedLevelPending;
   int? _nextLevelPending;
   LevelUpRewardResult? _pendingLevelReward;
-  String? _levelBonusStatusMessage;
-  bool _levelBonusClaimedForPending = false;
   bool _continuingLevelTransition = false;
 
   double _gameOverCooldown = 0.0;
@@ -1008,8 +1005,6 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
       _completedLevelPending = null;
       _nextLevelPending = null;
       _pendingLevelReward = null;
-      _levelBonusStatusMessage = null;
-      _levelBonusClaimedForPending = false;
       _continuingLevelTransition = false;
       _pipes.removeWhere(
         (PipePair p) =>
@@ -1324,8 +1319,6 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
         _completedLevelPending = prevLevel;
         _nextLevelPending = newLevel;
         _pendingLevelReward = rewardRes;
-        _levelBonusStatusMessage = null;
-        _levelBonusClaimedForPending = false;
         _continuingLevelTransition = false;
         _phase = GamePhase.paused;
         _sfx.setPaused(true);
@@ -2034,8 +2027,6 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
       _completedLevelPending = null;
       _nextLevelPending = null;
       _pendingLevelReward = null;
-      _levelBonusStatusMessage = null;
-      _levelBonusClaimedForPending = false;
       _continuingLevelTransition = false;
       _phase = GamePhase.ready;
       _score = 0;
@@ -5430,53 +5421,6 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
                 ),
               ),
               const SizedBox(height: 12),
-              if (!_levelBonusClaimedForPending) ...[
-                SizedBox(
-                  width: double.infinity,
-                  child: RewardedAdButton(
-                    placement: RewardedAdPlacement.levelBonus,
-                    adsManager: _adsManager,
-                    height: 44,
-                    enableSheen: _graphicsQuality != GraphicsQuality.low,
-                    onGrantDiamonds: (int amount) async {
-                      await _handleWatchAdForDiamond(amount);
-                      if (!mounted) return;
-                      setState(() {
-                        _levelBonusClaimedForPending = true;
-                        _levelBonusStatusMessage =
-                            '+$amount Bonus Diamonds Earned';
-                      });
-                    },
-                    onDiamondOutcome: (DiamondAdOutcome outcome) {
-                      if (!mounted) return;
-                      setState(() {
-                        if (outcome.earned) {
-                          _levelBonusClaimedForPending = true;
-                          _levelBonusStatusMessage = outcome.message;
-                        } else {
-                          _levelBonusStatusMessage = outcome.message;
-                        }
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
-              if (_levelBonusStatusMessage != null) ...[
-                Text(
-                  _levelBonusStatusMessage!,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: _levelBonusClaimedForPending
-                        ? const Color(0xFF15803D)
-                        : const Color(0xFF0369A1),
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
-              const SizedBox(height: 6),
               SizedBox(
                 width: double.infinity,
                 child: TactileButton3D(

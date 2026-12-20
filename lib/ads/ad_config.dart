@@ -34,8 +34,9 @@ class AdConfig {
   /// on the Level Complete screen.
   static const int levelUpBonusAdDiamonds = 2;
 
-  /// Default number of completed levels between non-rewarded interstitial ads.
-  static const int defaultInterstitialLevelInterval = 3;
+  /// Default number of completed levels between automatic non-rewarded
+  /// interstitial ads.
+  static const int defaultInterstitialLevelInterval = 4;
 
   /// Grace window after `onAdDismissedFullScreenContent` to accept a late
   /// `onUserEarnedReward` callback on real Android devices. Resolves immediately

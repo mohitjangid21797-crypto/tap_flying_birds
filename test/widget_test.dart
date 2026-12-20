@@ -878,9 +878,9 @@ void main() {
       AdConfig.bannerAdUnitId,
       'ca-app-pub-9835196661871352/2812566718',
     );
-    expect(AdConfig.defaultInterstitialLevelInterval, 3);
+    expect(AdConfig.defaultInterstitialLevelInterval, 4);
 
-    final AdsManager manager = AdsManager(interstitialLevelInterval: 3);
+    final AdsManager manager = AdsManager(interstitialLevelInterval: 4);
 
     // Single full-screen ad lock prevents simultaneous ads
     expect(manager.isFullScreenAdShowing, isFalse);
@@ -898,7 +898,7 @@ void main() {
     manager.lifeReviveAd.resetRunLimit();
     expect(manager.lifeReviveAd.canReviveThisRun, isTrue);
 
-    // Level completion interstitial fires on every 3rd distinct completed level
+    // Level completion interstitial fires automatically on every 4th distinct completed level
     expect(
       manager.levelUpInterstitial.registerCompletedLevelAndCheckEligibility(1),
       isFalse,
@@ -914,6 +914,10 @@ void main() {
     );
     expect(
       manager.levelUpInterstitial.registerCompletedLevelAndCheckEligibility(3),
+      isFalse,
+    );
+    expect(
+      manager.levelUpInterstitial.registerCompletedLevelAndCheckEligibility(4),
       isTrue,
     );
 
@@ -921,15 +925,19 @@ void main() {
     manager.markRewardedAdCompleted();
     expect(manager.wasRewardedRecentlyShown(), isTrue);
     expect(
-      manager.levelUpInterstitial.registerCompletedLevelAndCheckEligibility(4),
-      isFalse,
-    );
-    expect(
       manager.levelUpInterstitial.registerCompletedLevelAndCheckEligibility(5),
       isFalse,
     );
     expect(
       manager.levelUpInterstitial.registerCompletedLevelAndCheckEligibility(6),
+      isFalse,
+    );
+    expect(
+      manager.levelUpInterstitial.registerCompletedLevelAndCheckEligibility(7),
+      isFalse,
+    );
+    expect(
+      manager.levelUpInterstitial.registerCompletedLevelAndCheckEligibility(8),
       isFalse,
     );
 
