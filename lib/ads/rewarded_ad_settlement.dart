@@ -48,11 +48,10 @@ class GoogleRewardedAdHandle implements RewardedAdHandle {
     required void Function() onDismissed,
     required void Function({int? code, String? message}) onFailedToShow,
   }) async {
-    // Non-blocking immersive mode hint so a slow/failing platform call never
-    // stalls or breaks ad presentation on Android.
-    unawaited(
-      _ad.setImmersiveMode(true).catchError((Object _) {}),
-    );
+    if (_disposed) {
+      onFailedToShow(message: 'ad_disposed');
+      return;
+    }
 
     _ad.fullScreenContentCallback = FullScreenContentCallback<RewardedAd>(
       onAdShowedFullScreenContent: (RewardedAd _) => onShowed(),

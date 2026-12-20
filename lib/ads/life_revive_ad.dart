@@ -81,7 +81,7 @@ class LifeReviveAd extends ChangeNotifier {
   String? _statusMessage;
   String? _lastDebugReason;
 
-  static const Duration lateRewardDisposeDelay = Duration(seconds: 12);
+  static const Duration lateRewardDisposeDelay = Duration(seconds: 30);
 
   bool get _isAdExpired {
     final DateTime? loadedAt = _adLoadedAt;
@@ -553,6 +553,7 @@ class LifeReviveAd extends ChangeNotifier {
         onDismissed: settlement.handleAdDismissed,
         onFailedToShow: settlement.handleAdFailedToShow,
       );
+      _diag('adShowReturned +${settlement.elapsedMs}ms runId=$captureRunId');
     } catch (e) {
       settlement.handleAdFailedToShow(message: e.toString());
     }
@@ -565,6 +566,7 @@ class LifeReviveAd extends ChangeNotifier {
     if (inFlightLateRevive != null) {
       lateReviveApplied = await inFlightLateRevive || lateReviveApplied;
     }
+    settlement.dispose();
 
     // On real Android, calling ad.dispose() immediately after a grace-window
     // expiry or safety timeout unregisters the listener from AdInstanceManager
