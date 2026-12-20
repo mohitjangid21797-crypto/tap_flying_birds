@@ -108,7 +108,7 @@ class RewardSettlementResult {
 /// 2. Supports [deferGrantUntilDismissed] so critical transitions (like revive)
 ///    never execute while the full-screen ad Activity is still open.
 /// 3. If `onAdDismissedFullScreenContent` arrives before `onUserEarnedReward`,
-///    waits [graceWindow] (default 1500ms) for a late callback before settling.
+///    waits [graceWindow] (default 3500ms) for a late callback before settling.
 /// 4. If `onUserEarnedReward` arrives even AFTER [_settled] (past grace window),
 ///    invokes [onLateRewardEarned] once so valid rewards are never permanently lost.
 /// 5. Enforces [showSafetyTimeout] after `onAdShowed` so `_fullScreenAdShowing`

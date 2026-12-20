@@ -57,7 +57,7 @@ class AdConfig {
   /// `onUserEarnedReward` callback on real Android devices. Resolves immediately
   /// if the reward already arrived before dismissal.
   static const Duration rewardSettlementGraceWindow =
-      Duration(milliseconds: 1500);
+      Duration(milliseconds: 3500);
 
   /// Google Mobile Ads cached rewarded ads expire ~60 min after load.
   /// Discard and reload any cached ad older than 55 minutes.

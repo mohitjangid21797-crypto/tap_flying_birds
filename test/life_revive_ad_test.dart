@@ -125,7 +125,7 @@ void main() {
   });
 
   test(
-      '2. onUserEarnedReward 800ms after onAdDismissed still revives cleanly inside 1500ms grace window',
+      '2. onUserEarnedReward 800ms after onAdDismissed still revives cleanly inside 3500ms grace window',
       () async {
     final _FakeCoordinator coordinator = _FakeCoordinator();
     int reviveCalls = 0;
@@ -176,14 +176,14 @@ void main() {
     await Future<void>.delayed(Duration.zero);
 
     fake.triggerDismiss();
-    // Initial outcome settles as unearned once 1500ms grace expires.
+    // Initial outcome settles as unearned once 3500ms grace expires.
     final LifeReviveOutcome settledOutcome = await future;
     expect(settledOutcome.revived, isFalse);
     expect(reviveCalls, 0);
     expect(fake.disposed, isFalse);
     expect(events, contains(RewardedAdEvent.graceWindowExpired));
 
-    // Late reward arrives 1000ms after grace (2500ms total after dismiss) on SAME runId.
+    // Late reward arrives 1000ms after grace (4500ms total after dismiss) on SAME runId.
     await Future<void>.delayed(const Duration(milliseconds: 1000));
     fake.triggerReward();
     await Future<void>.delayed(const Duration(milliseconds: 30));

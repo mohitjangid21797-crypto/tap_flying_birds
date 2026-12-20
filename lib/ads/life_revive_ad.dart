@@ -25,7 +25,7 @@ class LifeReviveOutcome {
 /// 2. `deferGrantUntilDismissed: true`: never revives while the full-screen ad
 ///    is still open; always disposes the ad and calls `releaseFullScreenAd()`
 ///    BEFORE invoking `effectiveRevive()`.
-/// 3. 1500ms grace window after `onAdDismissed` PLUS post-settle
+/// 3. 3500ms grace window after `onAdDismissed` PLUS post-settle
 ///    `onLateRewardEarned` recovery guarded by a per-run `runId`, so a late
 ///    callback from an old run can NEVER revive a brand-new run.
 /// 4. Exponential backoff retry (`2s, 4s, 8s, 16s, 32s, capped at 60s`) on
@@ -422,7 +422,7 @@ class LifeReviveAd extends ChangeNotifier {
 
   /// Shows the revive rewarded ad, defers applying the revive until AFTER the
   /// ad is dismissed and `releaseFullScreenAd()` runs, and supports late
-  /// `onUserEarnedReward` delivery both inside the 1500ms grace window and via
+  /// `onUserEarnedReward` delivery both inside the 3500ms grace window and via
   /// the post-settle recovery hook (strictly scoped to [currentRunId]).
   Future<LifeReviveOutcome> showForRevive({
     FutureOr<void> Function()? onReviveEarned,
@@ -507,6 +507,7 @@ class LifeReviveAd extends ChangeNotifier {
       _diag('releaseFullScreenAd +${elapsedMs}ms runId=$captureRunId');
     }
 
+    final List<String> attemptEvents = <String>[];
     late final RewardedAdSettlement settlement;
     settlement = RewardedAdSettlement(
       placementTag: 'Revive',
@@ -514,7 +515,10 @@ class LifeReviveAd extends ChangeNotifier {
       deferGrantUntilDismissed: true,
       graceWindow: graceWindow,
       showSafetyTimeout: showSafetyTimeout,
-      onEvent: onEvent,
+      onEvent: (RewardedAdEvent event, [String? detail]) {
+        attemptEvents.add(event.name);
+        onEvent?.call(event, detail);
+      },
       onGrantReward: () {},
       onLateRewardEarned: (String? rewardType, num? rewardAmount) async {
         _diag(
@@ -566,6 +570,13 @@ class LifeReviveAd extends ChangeNotifier {
     if (inFlightLateRevive != null) {
       lateReviveApplied = await inFlightLateRevive || lateReviveApplied;
     }
+    _diag(
+      'attemptSettled mode=${AdConfig.buildModeLabel} '
+      'unit=${AdConfig.maskAdUnitId(_adUnitId)} '
+      'earned=${result.earned} lateApplied=$lateReviveApplied '
+      'failedToShow=${result.failedToShow} timedOut=${result.timedOut} '
+      'events=${attemptEvents.join(",")}',
+    );
     settlement.dispose();
 
     // On real Android, calling ad.dispose() immediately after a grace-window
