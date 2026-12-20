@@ -17,7 +17,8 @@ class LifeReviveOutcome {
   final String message;
 }
 
-/// Manages the rewarded ad placement for restoring 1 heart on Game Over.
+/// Manages the rewarded ad placement for reviving on Game Over (restoring
+/// full hearts with a countdown).
 ///
 /// Key guarantees:
 /// 1. Structured `[ReviveDiag]` logging with build mode, masked ad unit ID,
@@ -455,13 +456,19 @@ class LifeReviveAd extends ChangeNotifier {
     _discardExpiredAdIfNeeded();
     final RewardedAdHandle? ad = _ad;
     if (ad == null) {
-      if (_enabled && _coordinator.canRequestAds) {
+      final String reason;
+      if (!_coordinator.canRequestAds) {
+        reason = 'consent_or_sdk_not_ready';
+      } else if (!_enabled) {
+        reason = 'placement_disabled';
+      } else {
         load();
+        reason = 'ad_not_loaded_or_expired';
       }
-      _recordDebugReason('ad_not_loaded_or_expired');
+      _recordDebugReason(reason);
       _statusMessage = _formatUserFailureMessage(
         'Revive Ad Unavailable Right Now. Try Play Again.',
-        'ad_not_loaded',
+        reason,
       );
       _safeNotify();
       return LifeReviveOutcome(

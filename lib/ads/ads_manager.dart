@@ -47,7 +47,7 @@ class AdsManager extends ChangeNotifier implements AdsCoordinator {
   late final LifeReviveAd lifeReviveAd;
   late final LevelUpInterstitial levelUpInterstitial;
 
-  bool _initializeCalled = false;
+  bool _initializing = false;
   bool _sdkInitialized = false;
   bool _canRequestAds = false;
   bool _privacyOptionsRequired = false;
@@ -89,61 +89,80 @@ class AdsManager extends ChangeNotifier implements AdsCoordinator {
     }
   }
 
+  /// Retries consent/SDK initialization if an earlier cold-start attempt failed
+  /// or timed out before [_sdkInitialized] and [_canRequestAds] became true.
+  Future<void> retryInitializeIfNeeded() async {
+    if (_disposed || _initializing || !AdConfig.isAndroidSupported) return;
+    if (_sdkInitialized && _canRequestAds) return;
+    await initialize();
+  }
+
   /// Requests consent info, shows UMP consent form when required, checks
   /// `canRequestAds()`, initializes Google Mobile Ads once, and preloads ads.
+  ///
+  /// Concurrent calls are deduplicated via [_initializing]. If consent or SDK
+  /// initialization fails transiently (e.g., offline cold start), a subsequent
+  /// call to [initialize] or [retryInitializeIfNeeded] can recover safely.
   Future<void> initialize() async {
-    if (_disposed || _initializeCalled) return;
-    _initializeCalled = true;
-
-    if (!AdConfig.isAndroidSupported) {
-      _canRequestAds = false;
-      diamondRewardedAds.enableAndPreload();
-      lifeReviveAd.enableAndPreload();
-      levelUpInterstitial.enableAndPreload();
-      _safeNotify();
-      return;
-    }
+    if (_disposed || _initializing) return;
+    if (_sdkInitialized && _canRequestAds) return;
+    _initializing = true;
 
     try {
-      final Completer<void> consentDone = Completer<void>();
-      ConsentInformation.instance.requestConsentInfoUpdate(
-        ConsentRequestParameters(),
-        () {
-          try {
-            ConsentForm.loadAndShowConsentFormIfRequired((FormError? formError) {
-              if (formError != null) {
-                debugPrint('UMP consent form: ${formError.message}');
-              }
+      if (!AdConfig.isAndroidSupported) {
+        _canRequestAds = false;
+        diamondRewardedAds.enableAndPreload();
+        lifeReviveAd.enableAndPreload();
+        levelUpInterstitial.enableAndPreload();
+        _safeNotify();
+        return;
+      }
+
+      try {
+        final Completer<void> consentDone = Completer<void>();
+        ConsentInformation.instance.requestConsentInfoUpdate(
+          ConsentRequestParameters(),
+          () {
+            try {
+              ConsentForm.loadAndShowConsentFormIfRequired(
+                (FormError? formError) {
+                  if (formError != null) {
+                    debugPrint('UMP consent form: ${formError.message}');
+                  }
+                  if (!consentDone.isCompleted) {
+                    consentDone.complete();
+                  }
+                },
+              );
+            } catch (e) {
+              debugPrint('UMP consent form load failed: $e');
               if (!consentDone.isCompleted) {
                 consentDone.complete();
               }
-            });
-          } catch (e) {
-            debugPrint('UMP consent form load failed: $e');
+            }
+          },
+          (FormError error) {
+            debugPrint('UMP consent update failed: ${error.message}');
             if (!consentDone.isCompleted) {
               consentDone.complete();
             }
-          }
-        },
-        (FormError error) {
-          debugPrint('UMP consent update failed: ${error.message}');
-          if (!consentDone.isCompleted) {
-            consentDone.complete();
-          }
-        },
-      );
-      await consentDone.future.timeout(
-        const Duration(seconds: 10),
-        onTimeout: () {
-          debugPrint('UMP consent request timed out; continuing safely.');
-        },
-      );
-    } catch (e) {
-      debugPrint('UMP consent setup skipped/unavailable: $e');
-    }
+          },
+        );
+        await consentDone.future.timeout(
+          const Duration(seconds: 10),
+          onTimeout: () {
+            debugPrint('UMP consent request timed out; continuing safely.');
+          },
+        );
+      } catch (e) {
+        debugPrint('UMP consent setup skipped/unavailable: $e');
+      }
 
-    if (_disposed) return;
-    await _refreshConsentAndLoadAds();
+      if (_disposed) return;
+      await _refreshConsentAndLoadAds();
+    } finally {
+      _initializing = false;
+    }
   }
 
   Future<void> _refreshConsentAndLoadAds() async {
@@ -193,7 +212,6 @@ class AdsManager extends ChangeNotifier implements AdsCoordinator {
       debugPrint(
         'AdsManager ready (${AdConfig.buildModeLabel.toUpperCase()} MODE) — '
         'Diamond(+${AdConfig.diamondAdRewardAmount}): ${AdConfig.maskAdUnitId(AdConfig.diamondRewardedAdUnitId)}, '
-        'LevelBonus(+${AdConfig.levelUpBonusAdDiamonds}): ${AdConfig.maskAdUnitId(AdConfig.diamondRewardedAdUnitId)}, '
         'Revive: ${AdConfig.maskAdUnitId(AdConfig.reviveRewardedAdUnitId)}, '
         'LevelUpInterstitial: ${AdConfig.maskAdUnitId(AdConfig.levelInterstitialAdUnitId)}, '
         'Banner: ${AdConfig.maskAdUnitId(AdConfig.bannerAdUnitId)}',

@@ -371,6 +371,13 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
       _sfx.setPaused(
         _adsManager.isFullScreenAdShowing || _phase == GamePhase.paused,
       );
+      if (!_adsManager.isInitialized || !_adsManager.canRequestAds) {
+        unawaited(_adsManager.retryInitializeIfNeeded());
+      } else if (!_adsManager.isFullScreenAdShowing &&
+          _adsManager.lifeReviveAd.canReviveThisRun &&
+          !_adsManager.lifeReviveAd.isReady) {
+        _adsManager.lifeReviveAd.load();
+      }
     } else {
       _sfx.setPaused(true);
       _persistProgress(immediate: true);
