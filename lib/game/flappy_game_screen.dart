@@ -174,7 +174,9 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
   bool _showAchievementsModal = false;
   bool _showSettingsModal = false;
   String? _reviveStatusMessage;
-  bool _awaitingReviveFlap = false;
+  double _reviveCountdownTimer = 0.0;
+  int _reviveCountdownStep = 0;
+  double _reviveGoBannerTimer = 0.0;
   bool _isStoreRouteOpen = false;
   bool _isTopBannerVisible = false;
 
@@ -528,10 +530,54 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
     }
 
     if (_phase == GamePhase.playing) {
-      if (_awaitingReviveFlap) {
+      if (_reviveGoBannerTimer > 0.0) {
+        _reviveGoBannerTimer = math.max(0.0, _reviveGoBannerTimer - dt);
+      }
+
+      if (_reviveCountdownTimer > 0.0) {
         _birdY = _groundTop * 0.42 + math.sin(_elapsedTime * 5.0) * 8.0;
         _birdAngle = math.cos(_elapsedTime * 5.0) * 0.06;
         _wingPhase += dt * 12.0;
+        _invulnTimer = math.max(_invulnTimer, 2.6);
+
+        _reviveCountdownTimer = math.max(0.0, _reviveCountdownTimer - dt);
+        final int nextStep = _reviveCountdownTimer > 0.0
+            ? _reviveCountdownTimer.ceil().clamp(1, 3)
+            : 0;
+        if (nextStep < _reviveCountdownStep) {
+          _reviveCountdownStep = nextStep;
+          if (nextStep > 0) {
+            _sfx.play(GameSfx.score);
+          } else {
+            _hearts = GamePhysics.maxLifelineHearts;
+            _invulnTimer = 2.6;
+            _reviveGoBannerTimer = 0.55;
+            _birdVelocity =
+                GamePhysics.flapVelocity * _activeBirdProfile.flapScale * 0.68;
+            _birdAngle = -0.26;
+            _flapSquash = 0.85;
+            for (int i = 0; i < 12; i++) {
+              final double ang = (math.pi * 2 / 12) * i;
+              final double spd = 75 + _rng.nextDouble() * 95;
+              _particles.add(
+                FlapParticle(
+                  x: _birdX,
+                  y: _birdY,
+                  vx: math.cos(ang) * spd,
+                  vy: math.sin(ang) * spd - 20,
+                  size: 4.5 + _rng.nextDouble() * 2.5,
+                  life: 0.45,
+                  maxLife: 0.45,
+                  color: i.isEven
+                      ? const Color(0xFFFDE047)
+                      : const Color(0xFFF43F5E),
+                ),
+              );
+            }
+            _sfx.play(GameSfx.flap);
+            _sfx.play(GameSfx.swoosh);
+          }
+        }
         return;
       }
 
@@ -877,14 +923,16 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
         _gameOverCooldown = 0.0;
         _flashAlpha = 0.25;
         _shakeTimer = 0.0;
-        _awaitingReviveFlap = true;
+        _reviveCountdownTimer = 3.0;
+        _reviveCountdownStep = 3;
+        _reviveGoBannerTimer = 0.0;
         _phase = GamePhase.playing;
         _lastTick = null;
         _feedbacks.add(
           FloatingFeedback(
             x: _birdX,
             y: _birdY - 36,
-            text: 'Revived! Full Life',
+            text: '3 Hearts Restored!',
             color: const Color(0xFFE11D48),
             life: 1.5,
             maxLife: 1.5,
@@ -1870,18 +1918,15 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
     }
     if (_phase == GamePhase.paused ||
         _phase == GamePhase.dying ||
-        _phase == GamePhase.gameOver) {
+        _phase == GamePhase.gameOver ||
+        _reviveCountdownTimer > 0.0) {
       return;
     }
 
     final bool startedPlaying = _phase == GamePhase.ready;
 
     setState(() {
-      if (_awaitingReviveFlap) {
-        _awaitingReviveFlap = false;
-        _invulnTimer = math.max(_invulnTimer, 2.6);
-        _lastTick = null;
-      } else if (_phase == GamePhase.ready) {
+      if (_phase == GamePhase.ready) {
         _phase = GamePhase.playing;
         _score = 0;
         _hearts = GamePhysics.maxLifelineHearts;
@@ -1983,7 +2028,9 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
       _showAchievementsModal = false;
       _showSettingsModal = false;
       _reviveStatusMessage = null;
-      _awaitingReviveFlap = false;
+      _reviveCountdownTimer = 0.0;
+      _reviveCountdownStep = 0;
+      _reviveGoBannerTimer = 0.0;
       _completedLevelPending = null;
       _nextLevelPending = null;
       _pendingLevelReward = null;
@@ -3125,51 +3172,10 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
                     ),
                   ),
 
-                if (_phase == GamePhase.playing && _awaitingReviveFlap)
-                  Positioned(
-                    bottom: 84,
-                    left: 20,
-                    right: 20,
-                    child: IgnorePointer(
-                      child: Center(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: <Color>[
-                                Color(0xFFE11D48),
-                                Color(0xFFF43F5E),
-                              ],
-                            ),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: Colors.white,
-                              width: 2,
-                            ),
-                            boxShadow: const <BoxShadow>[
-                              BoxShadow(
-                                color: Color(0x400F2744),
-                                blurRadius: 14,
-                                offset: Offset(0, 6),
-                              ),
-                            ],
-                          ),
-                          child: const Text(
-                            'Revived! Tap To Fly',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.3,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                if (_phase == GamePhase.playing &&
+                    (_reviveCountdownTimer > 0.0 ||
+                        _reviveGoBannerTimer > 0.0))
+                  _buildReviveCountdownOverlay(),
 
                 if (_phase == GamePhase.ready) _buildReadyOverlay(),
                 if (_phase == GamePhase.paused && _completedLevelPending == null)
@@ -4588,6 +4594,141 @@ class _FlappyGameScreenState extends State<FlappyGameScreen>
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildReviveCountdownOverlay() {
+    final bool isCounting = _reviveCountdownTimer > 0.0;
+    final int displayNumber =
+        isCounting ? _reviveCountdownTimer.ceil().clamp(1, 3) : 0;
+    final double stepProgress = isCounting
+        ? (1.0 - (_reviveCountdownTimer - (displayNumber - 1)).clamp(0.0, 1.0))
+        : 0.0;
+    final double popScale = isCounting
+        ? 1.0 + math.max(0.0, 0.28 * (1.0 - stepProgress * 2.2))
+        : 1.0 + (0.18 * (_reviveGoBannerTimer / 0.55).clamp(0.0, 1.0));
+    final double goProgress =
+        isCounting ? 0.0 : (1.0 - (_reviveGoBannerTimer / 0.55)).clamp(0.0, 1.0);
+    final double opacity = isCounting
+        ? 1.0
+        : (1.0 - math.max(0.0, (goProgress - 0.55) / 0.45)).clamp(0.0, 1.0);
+
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: Opacity(
+          opacity: opacity,
+          child: Container(
+            color: isCounting
+                ? GameColors.brandNavy.withValues(alpha: 0.22)
+                : Colors.transparent,
+            alignment: Alignment.center,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Transform.scale(
+                  scale: popScale,
+                  child: isCounting
+                      ? Container(
+                          width: 112,
+                          height: 112,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: const LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: <Color>[
+                                Color(0xFFFDE047),
+                                Color(0xFFF59E0B),
+                              ],
+                            ),
+                            border: Border.all(
+                              color: Colors.white,
+                              width: 5,
+                            ),
+                            boxShadow: const <BoxShadow>[
+                              BoxShadow(
+                                color: Color(0xFFB45309),
+                                offset: Offset(0, 6),
+                              ),
+                              BoxShadow(
+                                color: Color(0x4D0F2744),
+                                blurRadius: 22,
+                                offset: Offset(0, 12),
+                              ),
+                            ],
+                          ),
+                          child: _OutlinedText(
+                            text: '$displayNumber',
+                            fontSize: 64,
+                            strokeWidth: 7,
+                            fillColor: GameColors.brandNavy,
+                            strokeColor: Colors.white,
+                          ),
+                        )
+                      : const _OutlinedText(
+                          text: 'Start!',
+                          fontSize: 54,
+                          strokeWidth: 8,
+                          fillColor: Color(0xFF16A34A),
+                          strokeColor: Colors.white,
+                        ),
+                ),
+                if (isCounting) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: <Color>[
+                          Color(0xFFE11D48),
+                          Color(0xFFF43F5E),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: Colors.white,
+                        width: 2.2,
+                      ),
+                      boxShadow: const <BoxShadow>[
+                        BoxShadow(
+                          color: Color(0x400F2744),
+                          blurRadius: 14,
+                          offset: Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (int i = 0;
+                            i < GamePhysics.maxLifelineHearts;
+                            i++) ...[
+                          if (i > 0) const SizedBox(width: 4),
+                          const HeartIcon(size: 16, filled: true),
+                        ],
+                        const SizedBox(width: 8),
+                        const Text(
+                          '3 Hearts Restored',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),
