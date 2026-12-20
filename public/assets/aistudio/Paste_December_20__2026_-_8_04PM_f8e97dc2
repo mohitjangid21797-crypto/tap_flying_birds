@@ -1,0 +1,297 @@
+PS C:\Users\mohit\Placement Preparation\Development\Flutter Development\tap_flying_birds> flutter analyze
+Analyzing tap_flying_birds...                                           
+
+  error - The method 'setDefaultReviveHandler' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setDefaultReviveHandler' - lib\ads\ads_manager.dart:76:18 - undefined_method
+  error - The method 'enableAndPreload' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'enableAndPreload' - lib\ads\ads_manager.dart:115:22 - undefined_method
+  error - The method 'disableAndClear' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'disableAndClear' - lib\ads\ads_manager.dart:190:20 - undefined_method
+  error - The method 'enableAndPreload' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'enableAndPreload' - lib\ads\ads_manager.dart:221:18 - undefined_method
+  error - The method 'disableAndClear' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'disableAndClear' - lib\ads\ads_manager.dart:236:22 - undefined_method
+warning - Unused import: 'package:google_mobile_ads/google_mobile_ads.dart'. Try removing the import directive - lib\ads\life_revive_ad.dart:4:8
+       - unused_import
+warning - The value of the field '_coordinator' isn't used. Try removing the field, or using it - lib\ads\life_revive_ad.dart:45:24 -
+       unused_field
+warning - The value of the field '_adLoader' isn't used. Try removing the field, or using it - lib\ads\life_revive_ad.dart:51:27 - unused_field
+warning - The value of the field '_pendingLateDisposeAd' isn't used. Try removing the field, or using it - lib\ads\life_revive_ad.dart:55:21 -
+       unused_field
+warning - The value of the field '_lateDisposeTimer' isn't used. Try removing the field, or using it - lib\ads\life_revive_ad.dart:56:10 -
+       unused_field
+   info - The private field _retryAttempt could be 'final'. Try making the field 'final' - lib\ads\life_revive_ad.dart:59:7 - prefer_final_fields
+   info - The private field _currentRunId could be 'final'. Try making the field 'final' - lib\ads\life_revive_ad.dart:60:7 - prefer_final_fields
+warning - The value of the field '_defaultReviveHandler' isn't used. Try removing the field, or using it - lib\ads\life_revive_ad.dart:61:30 -
+       unused_field
+warning - The value of the field '_canApplyRevive' isn't used. Try removing the field, or using it - lib\ads\life_revive_ad.dart:62:20 -
+       unused_field
+   info - The private field _enabled could be 'final'. Try making the field 'final' - lib\ads\life_revive_ad.dart:63:8 - prefer_final_fields
+   info - The private field _loading could be 'final'. Try making the field 'final' - lib\ads\life_revive_ad.dart:64:8 - prefer_final_fields
+   info - The private field _showing could be 'final'. Try making the field 'final' - lib\ads\life_revive_ad.dart:65:8 - prefer_final_fields
+   info - The private field _disposed could be 'final'. Try making the field 'final' - lib\ads\life_revive_ad.dart:66:8 - prefer_final_fields
+warning - The value of the field '_disposed' isn't used. Try removing the field, or using it - lib\ads\life_revive_ad.dart:66:8 - unused_field
+   info - The private field _revivesUsedThisRun could be 'final'. Try making the field 'final' - lib\ads\life_revive_ad.dart:67:7 -
+          prefer_final_fields
+warning - The value of the field '_lastDebugReason' isn't used. Try removing the field, or using it - lib\ads\life_revive_ad.dart:69:11 -
+       unused_field
+  error - Expected to find '}' - lib\ads\life_revive_ad.dart:96:79 - expected_token
+  error - The method 'load' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or defining a
+         method named 'load' - lib\ads\rewarded_ad_button.dart:76:40 - undefined_method
+  error - The method 'showForRevive' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'showForRevive' - lib\ads\rewarded_ad_button.dart:91:50 - undefined_method
+warning - Unused import: 'package:flutter/foundation.dart'. Try removing the import directive - lib\ads\rewarded_ad_settlement.dart:3:8 -
+       unused_import
+warning - Unused import: 'ad_config.dart'. Try removing the import directive - lib\ads\rewarded_ad_settlement.dart:6:8 - unused_import
+  error - 'rewardType' isn't a field in the enclosing class. Try correcting the name to match an existing field, or defining a field named
+         'rewardType' - lib\ads\rewarded_ad_settlement.dart:87:5 - initializing_formal_for_non_existent_field
+  error - 'rewardAmount' isn't a field in the enclosing class. Try correcting the name to match an existing field, or defining a field named
+         'rewardAmount' - lib\ads\rewarded_ad_settlement.dart:88:5 - initializing_formal_for_non_existent_field
+  error - 'errorCode' isn't a field in the enclosing class. Try correcting the name to match an existing field, or defining a field named
+         'errorCode' - lib\ads\rewarded_ad_settlement.dart:89:5 - initializing_formal_for_non_existent_field
+  error - 'errorMessage' isn't a field in the enclosing class. Try correcting the name to match an existing field, or defining a field named
+         'errorMessage' - lib\ads\rewarded_ad_settlement.dart:90:5 - initializing_formal_for_non_existent_field
+  error - 'error' isn't a field in the enclosing class. Try correcting the name to match an existing field, or defining a field named 'error' -
+         lib\ads\rewarded_ad_settlement.dart:91:5 - initializing_formal_for_non_existent_field
+  error - Expected to find '}' - lib\ads\rewarded_ad_settlement.dart:96:23 - expected_token
+  error - Undefined class 'RewardedAdSettlement'. Try changing the name to the name of an existing class, or creating a class with the name
+         'RewardedAdSettlement' - lib\ads\rewarded_ads.dart:255:11 - undefined_class
+  error - The method 'RewardedAdSettlement' isn't defined for the type 'DiamondRewardedAds'. Try correcting the name to the name of an existing
+         method, or defining a method named 'RewardedAdSettlement' - lib\ads\rewarded_ads.dart:255:45 - undefined_method
+warning - Unused import: 'dart:async'. Try removing the import directive - lib\game\flappy_game_screen.dart:1:8 - unused_import
+warning - Unused import: 'package:flutter/services.dart'. Try removing the import directive - lib\game\flappy_game_screen.dart:5:8 -
+       unused_import
+warning - Unused import: '../ads/ad_config.dart'. Try removing the import directive - lib\game\flappy_game_screen.dart:8:8 - unused_import
+warning - Unused import: '../ads/life_revive_ad.dart'. Try removing the import directive - lib\game\flappy_game_screen.dart:10:8 - unused_import
+warning - Unused import: '../ads/rewarded_ad_button.dart'. Try removing the import directive - lib\game\flappy_game_screen.dart:11:8 -
+       unused_import
+warning - Unused import: '../ads/ui_banner_ad.dart'. Try removing the import directive - lib\game\flappy_game_screen.dart:12:8 - unused_import
+warning - Unused import: 'bird_shop.dart'. Try removing the import directive - lib\game\flappy_game_screen.dart:13:8 - unused_import
+warning - Unused import: 'coin_icon.dart'. Try removing the import directive - lib\game\flappy_game_screen.dart:14:8 - unused_import
+warning - Unused import: 'diamond_icon.dart'. Try removing the import directive - lib\game\flappy_game_screen.dart:15:8 - unused_import
+warning - Unused import: 'heart_icon.dart'. Try removing the import directive - lib\game\flappy_game_screen.dart:18:8 - unused_import
+warning - Unused import: 'home_dashboard_screen.dart'. Try removing the import directive - lib\game\flappy_game_screen.dart:19:8 - unused_import
+warning - Unused import: 'pixel_sprites.dart'. Try removing the import directive - lib\game\flappy_game_screen.dart:20:8 - unused_import
+warning - Unused import: 'store_screen.dart'. Try removing the import directive - lib\game\flappy_game_screen.dart:24:8 - unused_import
+warning - Unused import: 'ui_3d.dart'. Try removing the import directive - lib\game\flappy_game_screen.dart:25:8 - unused_import
+  error - Missing concrete implementation of 'State.build'. Try implementing the missing method, or make the class abstract -
+         lib\game\flappy_game_screen.dart:39:7 - non_abstract_class_inherits_abstract_member
+warning - The value of the field '_ticker' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:41:21 -
+       unused_field
+warning - The value of the field '_focusNode' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:42:19 -
+       unused_field
+warning - The value of the field '_progressStorage' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:45:37 -
+       unused_field
+warning - The value of the field '_adsManager' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:47:20 -
+       unused_field
+warning - The value of the field '_rng' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:48:21 - unused_field
+warning - The value of the field '_lastTick' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:50:13 -
+       unused_field
+   info - The private field _elapsedTime could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:51:10 -
+          prefer_final_fields
+warning - The value of the field '_elapsedTime' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:51:10 -
+       unused_field
+   info - The private field _worldScroll could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:52:10 -
+          prefer_final_fields
+warning - The value of the field '_worldScroll' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:52:10 -
+       unused_field
+   info - The private field _phase could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:54:13 - prefer_final_fields
+warning - The value of the field '_phase' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:54:13 - unused_field
+warning - The declaration '_mode' isn't referenced. Try removing the declaration of '_mode' - lib\game\flappy_game_screen.dart:57:16 -
+       unused_element
+warning - The declaration '_mode' isn't referenced. Try removing the declaration of '_mode' - lib\game\flappy_game_screen.dart:58:7 -
+       unused_element
+   info - The private field _playerName could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:60:10 -
+          prefer_final_fields
+warning - The value of the field '_playerName' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:60:10 -
+       unused_field
+warning - The declaration '_birdSkin' isn't referenced. Try removing the declaration of '_birdSkin' - lib\game\flappy_game_screen.dart:64:7 -
+       unused_element
+   info - The private field _diamonds could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:67:7 -
+          prefer_final_fields
+warning - The value of the field '_diamonds' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:67:7 -
+       unused_field
+warning - The value of the field '_diamondsNotifier' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:68:28 -
+       unused_field
+   info - The private field _totalDiamondsCollected could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:69:7 -
+          prefer_final_fields
+warning - The value of the field '_totalDiamondsCollected' isn't used. Try removing the field, or using it -
+       lib\game\flappy_game_screen.dart:69:7 - unused_field
+   info - The private field _totalPillars could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:70:7 -
+          prefer_final_fields
+warning - The value of the field '_totalPillars' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:70:7 -
+       unused_field
+   info - The private field _claimedPillarMilestones could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:71:7 -
+          prefer_final_fields
+warning - The value of the field '_claimedPillarMilestones' isn't used. Try removing the field, or using it -
+       lib\game\flappy_game_screen.dart:71:7 - unused_field
+   info - The private field _claimedLevelRewards could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:72:13 -
+          prefer_final_fields
+warning - The value of the field '_claimedLevelRewards' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:72:13
+       - unused_field
+   info - The private field _isExchangingCoins could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:73:8 -
+          prefer_final_fields
+warning - The value of the field '_isExchangingCoins' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:73:8 -
+       unused_field
+warning - The value of the field '_coinsModalExchangeMessage' isn't used. Try removing the field, or using it -
+       lib\game\flappy_game_screen.dart:74:11 - unused_field
+   info - The private field _coinsModalExchangeIsError could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:75:8 -
+          prefer_final_fields
+warning - The value of the field '_coinsModalExchangeIsError' isn't used. Try removing the field, or using it -
+       lib\game\flappy_game_screen.dart:75:8 - unused_field
+   info - The private field _currentLevel could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:76:7 -
+          prefer_final_fields
+warning - The value of the field '_currentLevel' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:76:7 -
+       unused_field
+   info - The private field _highestLevel could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:77:7 -
+          prefer_final_fields
+warning - The value of the field '_highestLevel' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:77:7 -
+       unused_field
+   info - The private field _bestDistance could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:78:7 -
+          prefer_final_fields
+warning - The value of the field '_bestDistance' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:78:7 -
+       unused_field
+   info - The private field _totalDistance could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:79:7 -
+          prefer_final_fields
+warning - The value of the field '_totalDistance' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:79:7 -
+       unused_field
+   info - The private field _distanceMeters could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:80:7 -
+          prefer_final_fields
+warning - The value of the field '_distanceMeters' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:80:7 -
+       unused_field
+   info - The private field _runDistanceOffset could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:81:10 -
+          prefer_final_fields
+warning - The value of the field '_runDistanceOffset' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:81:10 -
+       unused_field
+   info - The private field _pillarsClearedRun could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:82:7 -
+          prefer_final_fields
+warning - The value of the field '_pillarsClearedRun' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:82:7 -
+       unused_field
+   info - The private field _diamondsEarnedRun could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:83:7 -
+          prefer_final_fields
+warning - The value of the field '_diamondsEarnedRun' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:83:7 -
+       unused_field
+   info - The private field _totalLifelinesUsed could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:84:7 -
+          prefer_final_fields
+warning - The value of the field '_totalLifelinesUsed' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:84:7 -
+       unused_field
+   info - The private field _lifelinesToReachLevel could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:85:7 -
+          prefer_final_fields
+warning - The value of the field '_lifelinesToReachLevel' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:85:7
+       - unused_field
+   info - The private field _purchasedBirds could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:86:16 -
+          prefer_final_fields
+warning - The value of the field '_purchasedBirds' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:86:16 -
+       unused_field
+   info - The private field _unlockedMaps could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:87:16 -
+          prefer_final_fields
+warning - The value of the field '_unlockedMaps' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:87:16 -
+       unused_field
+   info - The private field _unlockedAchievements could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:88:16 -
+          prefer_final_fields
+warning - The value of the field '_unlockedAchievements' isn't used. Try removing the field, or using it - lib\game\flappy_game_screen.dart:88:16
+       - unused_field
+   info - The private field _birdUpgrades could be 'final'. Try making the field 'final' - lib\game\flappy_game_screen.dart:89:20 -
+          prefer_final_fields
+warning - The declaration '_currentBirdUpgradeLevel' isn't referenced. Try removing the declaration of '_currentBirdUpgradeLevel' -
+       lib\game\flappy_game_screen.dart:93:11 - unused_element
+warning - The declaration '_activeBirdProfile' isn't referenced. Try removing the declaration of '_activeBirdProfile' -
+       lib\game\flappy_game_screen.dart:96:25 - unused_element
+  error - Expected to find ';' - lib\game\flappy_game_screen.dart:96:72 - expected_token
+  error - 1 positional argument expected by 'resolve', but 0 found. Try adding the missing argument - lib\game\flappy_game_screen.dart:96:73 -
+         not_enough_positional_arguments
+  error - Expected to find ')' - lib\game\flappy_game_screen.dart:96:73 - expected_token
+  error - Expected to find '}' - lib\game\flappy_game_screen.dart:96:73 - expected_token
+  error - The method 'setPreloadedAdForTesting' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setPreloadedAdForTesting' - test\ads_reward_delivery_test.dart:102:14 - undefined_method
+  error - The method 'showForRevive' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'showForRevive' - test\ads_reward_delivery_test.dart:104:55 - undefined_method
+  error - The method 'setPreloadedAdForTesting' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setPreloadedAdForTesting' - test\ads_reward_delivery_test.dart:188:14 - undefined_method
+  error - The method 'showForRevive' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'showForRevive' - test\ads_reward_delivery_test.dart:190:55 - undefined_method
+  error - The method 'setPreloadedAdForTesting' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setPreloadedAdForTesting' - test\ads_reward_delivery_test.dart:220:26 - undefined_method
+  error - The method 'setPreloadedAdForTesting' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setPreloadedAdForTesting' - test\ads_reward_delivery_test.dart:400:14 - undefined_method
+  error - The method 'showForRevive' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'showForRevive' - test\ads_reward_delivery_test.dart:402:18 - undefined_method
+  error - The method 'resetRunLimit' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'resetRunLimit' - test\ads_reward_delivery_test.dart:411:14 - undefined_method
+  error - The method 'setPreloadedAdForTesting' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setPreloadedAdForTesting' - test\ads_reward_delivery_test.dart:416:14 - undefined_method
+  error - The method 'showForRevive' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'showForRevive' - test\ads_reward_delivery_test.dart:418:18 - undefined_method
+  error - The method 'setDefaultReviveHandler' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setDefaultReviveHandler' - test\life_revive_ad_test.dart:98:14 - undefined_method
+  error - The method 'setPreloadedAdForTesting' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setPreloadedAdForTesting' - test\life_revive_ad_test.dart:104:14 - undefined_method
+  error - The method 'showForRevive' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'showForRevive' - test\life_revive_ad_test.dart:106:55 - undefined_method
+  error - The method 'setDefaultReviveHandler' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setDefaultReviveHandler' - test\life_revive_ad_test.dart:138:14 - undefined_method
+  error - The method 'setPreloadedAdForTesting' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setPreloadedAdForTesting' - test\life_revive_ad_test.dart:141:14 - undefined_method
+  error - The method 'showForRevive' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'showForRevive' - test\life_revive_ad_test.dart:143:55 - undefined_method
+  error - The method 'setDefaultReviveHandler' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setDefaultReviveHandler' - test\life_revive_ad_test.dart:170:14 - undefined_method
+  error - The method 'setPreloadedAdForTesting' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setPreloadedAdForTesting' - test\life_revive_ad_test.dart:173:14 - undefined_method
+  error - The method 'showForRevive' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'showForRevive' - test\life_revive_ad_test.dart:175:55 - undefined_method
+  error - The method 'setDefaultReviveHandler' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setDefaultReviveHandler' - test\life_revive_ad_test.dart:210:14 - undefined_method
+  error - The method 'setPreloadedAdForTesting' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setPreloadedAdForTesting' - test\life_revive_ad_test.dart:213:14 - undefined_method
+  error - The method 'showForRevive' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'showForRevive' - test\life_revive_ad_test.dart:215:55 - undefined_method
+  error - The method 'resetRunLimit' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'resetRunLimit' - test\life_revive_ad_test.dart:224:14 - undefined_method
+  error - The method 'setDefaultReviveHandler' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setDefaultReviveHandler' - test\life_revive_ad_test.dart:248:14 - undefined_method
+  error - The method 'setPreloadedAdForTesting' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setPreloadedAdForTesting' - test\life_revive_ad_test.dart:251:14 - undefined_method
+  error - The method 'showForRevive' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'showForRevive' - test\life_revive_ad_test.dart:253:55 - undefined_method
+  error - The getter 'lastDebugReason' isn't defined for the type 'LifeReviveAd'. Try importing the library that defines 'lastDebugReason',
+         correcting the name to the name of an existing getter, or defining a getter or field named 'lastDebugReason' -
+         test\life_revive_ad_test.dart:262:21 - undefined_getter
+  error - The method 'setPreloadedAdForTesting' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setPreloadedAdForTesting' - test\life_revive_ad_test.dart:278:26 - undefined_method
+  error - The method 'enableAndPreload' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'enableAndPreload' - test\life_revive_ad_test.dart:336:14 - undefined_method
+  error - The method 'setPreloadedAdForTesting' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setPreloadedAdForTesting' - test\life_revive_ad_test.dart:372:14 - undefined_method
+  error - The method 'showForRevive' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'showForRevive' - test\life_revive_ad_test.dart:379:54 - undefined_method
+  error - The method 'setDefaultReviveHandler' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setDefaultReviveHandler' - test\life_revive_ad_test.dart:400:14 - undefined_method
+  error - The method 'setPreloadedAdForTesting' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setPreloadedAdForTesting' - test\life_revive_ad_test.dart:406:14 - undefined_method
+  error - The method 'showForRevive' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'showForRevive' - test\life_revive_ad_test.dart:408:55 - undefined_method
+  error - The getter 'lastDebugReason' isn't defined for the type 'LifeReviveAd'. Try importing the library that defines 'lastDebugReason',
+         correcting the name to the name of an existing getter, or defining a getter or field named 'lastDebugReason' -
+         test\life_revive_ad_test.dart:418:21 - undefined_getter
+  error - The method 'setPreloadedAdForTesting' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setPreloadedAdForTesting' - test\life_revive_ad_test.dart:423:14 - undefined_method
+  error - The method 'showForRevive' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'showForRevive' - test\life_revive_ad_test.dart:424:55 - undefined_method
+  error - The method 'setDefaultReviveHandler' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setDefaultReviveHandler' - test\life_revive_ad_test.dart:450:14 - undefined_method
+  error - The method 'setPreloadedAdForTesting' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'setPreloadedAdForTesting' - test\life_revive_ad_test.dart:456:14 - undefined_method
+  error - The method 'showForRevive' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'showForRevive' - test\life_revive_ad_test.dart:458:55 - undefined_method
+  error - Undefined class 'RewardedAdSettlement'. Try changing the name to the name of an existing class, or creating a class with the name
+         'RewardedAdSettlement' - test\life_revive_ad_test.dart:478:11 - undefined_class
+  error - The function 'RewardedAdSettlement' isn't defined. Try importing the library that defines 'RewardedAdSettlement', correcting the name
+         to the name of an existing function, or defining a function named 'RewardedAdSettlement' - test\life_revive_ad_test.dart:478:45 -
+         undefined_function
+  error - The method 'markReviveUsedForTesting' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing
+         method, or defining a method named 'markReviveUsedForTesting' - test\widget_test.dart:895:26 - undefined_method
+  error - The method 'resetRunLimit' isn't defined for the type 'LifeReviveAd'. Try correcting the name to the name of an existing method, or
+         defining a method named 'resetRunLimit' - test\widget_test.dart:898:26 - undefined_method
+
+159 issues found. (ran in 5.2s)
