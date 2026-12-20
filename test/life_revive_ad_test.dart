@@ -496,4 +496,115 @@ void main() {
     expect(lateCalls, 1);
     settlement.dispose();
   });
+
+  test(
+      '12. verifyApplied returning false keeps revive cap unused and transitions to failed',
+      () async {
+    final _FakeCoordinator coordinator = _FakeCoordinator();
+    int reviveCalls = 0;
+    bool stateRestored = false;
+
+    final LifeReviveAd reviveAd = LifeReviveAd(
+      coordinator,
+      adLoader: (_) async => null,
+    );
+    reviveAd.setDefaultReviveHandler(
+      () {
+        reviveCalls += 1;
+      },
+      verifyApplied: () => stateRestored,
+    );
+
+    final _FakeRewardedAdHandle fake1 = _FakeRewardedAdHandle();
+    reviveAd.setPreloadedAdForTesting(fake1);
+    final Future<LifeReviveOutcome> first = reviveAd.showForRevive();
+    await Future<void>.delayed(Duration.zero);
+    fake1.triggerReward();
+    fake1.triggerDismiss();
+
+    final LifeReviveOutcome firstOutcome = await first;
+    expect(firstOutcome.revived, isFalse);
+    expect(reviveCalls, 1);
+    expect(reviveAd.revivesUsedThisRun, 0);
+    expect(reviveAd.canReviveThisRun, isTrue);
+    expect(reviveAd.transactionState, ReviveTransactionState.failed);
+    expect(reviveAd.lastDebugReason, 'bird_state_verification_failed');
+
+    stateRestored = true;
+    final _FakeRewardedAdHandle fake2 = _FakeRewardedAdHandle();
+    reviveAd.setPreloadedAdForTesting(fake2);
+    final Future<LifeReviveOutcome> second = reviveAd.showForRevive();
+    await Future<void>.delayed(Duration.zero);
+    fake2.triggerReward();
+    fake2.triggerDismiss();
+
+    final LifeReviveOutcome secondOutcome = await second;
+    expect(secondOutcome.revived, isTrue);
+    expect(reviveAd.revivesUsedThisRun, 1);
+    expect(reviveAd.canReviveThisRun, isFalse);
+    expect(reviveAd.transactionState, ReviveTransactionState.revived);
+    reviveAd.dispose();
+  });
+
+  test(
+      '13. Restarting run (resetRunLimit) while async revive handler is in flight does not consume new run cap',
+      () async {
+    final _FakeCoordinator coordinator = _FakeCoordinator();
+    final LifeReviveAd reviveAd = LifeReviveAd(
+      coordinator,
+      adLoader: (_) async => null,
+    );
+
+    bool handlerStarted = false;
+    reviveAd.setDefaultReviveHandler(() async {
+      handlerStarted = true;
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+    });
+
+    final _FakeRewardedAdHandle fake = _FakeRewardedAdHandle();
+    reviveAd.setPreloadedAdForTesting(fake);
+    final Future<LifeReviveOutcome> future = reviveAd.showForRevive();
+    await Future<void>.delayed(Duration.zero);
+    fake.triggerReward();
+    fake.triggerDismiss();
+
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(handlerStarted, isTrue);
+    expect(reviveAd.isApplyingRevive, isTrue);
+
+    reviveAd.resetRunLimit();
+    final LifeReviveOutcome outcome = await future;
+    expect(outcome.revived, isFalse);
+    expect(reviveAd.revivesUsedThisRun, 0);
+    expect(reviveAd.canReviveThisRun, isTrue);
+    expect(reviveAd.lastDebugReason, 'stale_run');
+    reviveAd.dispose();
+  });
+
+  test(
+      '14. showSafetyTimeout fires even if onAdShowed never fires and unlocks full-screen state',
+      () async {
+    int lateCalls = 0;
+    final RewardedAdSettlement settlement = RewardedAdSettlement(
+      placementTag: 'ReviveNoShow',
+      deferGrantUntilDismissed: true,
+      showSafetyTimeout: const Duration(milliseconds: 50),
+      graceWindow: const Duration(milliseconds: 40),
+      onGrantReward: () {},
+      onLateRewardEarned: (String? _, num? _) {
+        lateCalls += 1;
+      },
+    );
+
+    settlement.markShowCalled('test_no_onAdShowed');
+    final RewardSettlementResult result = await settlement.future;
+    expect(result.earned, isFalse);
+    expect(result.timedOut, isTrue);
+    expect(result.adShowed, isFalse);
+
+    settlement.handleUserEarnedReward(rewardType: 'revive', rewardAmount: 1);
+    await Future<void>.delayed(Duration.zero);
+    expect(lateCalls, 1);
+    settlement.dispose();
+  });
 }

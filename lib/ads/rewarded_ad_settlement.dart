@@ -84,6 +84,7 @@ class RewardSettlementResult {
     required this.earned,
     required this.failedToShow,
     this.timedOut = false,
+    this.adShowed = false,
     this.rewardType,
     this.rewardAmount,
     this.errorCode,
@@ -94,6 +95,7 @@ class RewardSettlementResult {
   final bool earned;
   final bool failedToShow;
   final bool timedOut;
+  final bool adShowed;
   final String? rewardType;
   final num? rewardAmount;
   final int? errorCode;
@@ -109,12 +111,15 @@ class RewardSettlementResult {
 ///    never execute while the full-screen ad Activity is still open.
 /// 3. If `onAdDismissedFullScreenContent` arrives before `onUserEarnedReward`,
 ///    waits [graceWindow] (default 3500ms) for a late callback before settling.
-/// 4. If `onUserEarnedReward` arrives even AFTER [_settled] (past grace window),
-///    invokes [onLateRewardEarned] once so valid rewards are never permanently lost.
+/// 4. If `onUserEarnedReward` arrives even AFTER [_settled] (past grace window
+///    or after `dispose()` when the ad handle is kept alive), invokes
+///    [onLateRewardEarned] once so valid rewards are never permanently lost.
 /// 5. Enforces [showSafetyTimeout] starting at `markShowCalled()` (and restarted
 ///    at `onAdShowed`) so `_fullScreenAdShowing` cannot stay locked forever if
 ///    AdMob drops `onAdShowed`, dismiss, or fail callbacks.
-/// 6. Logs every lifecycle event with millisecond timestamps since `show()`.
+/// 6. Tracks [hasAdShowed] and completes [future] cleanly if `dispose()` runs
+///    before settlement completes.
+/// 7. Logs every lifecycle event with millisecond timestamps since `show()`.
 class RewardedAdSettlement {
   RewardedAdSettlement({
     required this.placementTag,
@@ -146,6 +151,7 @@ class RewardedAdSettlement {
   Timer? _graceTimer;
   Timer? _safetyTimer;
   Future<void>? _grantFuture;
+  bool _adShowed = false;
   bool _rewardEarned = false;
   bool _rewardGranted = false;
   bool _rewardPersisted = false;
@@ -162,6 +168,9 @@ class RewardedAdSettlement {
   String? _errorMessage;
   Object? _grantError;
 
+  bool get hasAdShowed => _adShowed;
+  bool get isDismissed => _dismissed;
+  bool get isTimedOut => _timedOut;
   bool get rewardEarned => _rewardEarned;
   bool get rewardGranted => _rewardGranted;
   bool get rewardPersisted => _rewardPersisted;
@@ -188,7 +197,7 @@ class RewardedAdSettlement {
           _timedOut = true;
           _emit(
             RewardedAdEvent.showSafetyTimeout,
-            'timeout=${showSafetyTimeout.inSeconds}s',
+            'timeout=${showSafetyTimeout.inSeconds}s, adShowed=$_adShowed',
           );
           unawaited(_settleNow());
         }
@@ -208,10 +217,14 @@ class RewardedAdSettlement {
   }
 
   void handleAdShowed() {
+    if (_settled) return;
     if (!_stopwatch.isRunning) {
       _stopwatch.start();
     }
+    _adShowed = true;
     _emit(RewardedAdEvent.onAdShowed);
+    // Restart the safety timer once the ad actually renders on screen so a
+    // slow load/present phase does not shorten the video watch window.
     _startSafetyTimer();
   }
 
@@ -234,6 +247,8 @@ class RewardedAdSettlement {
 
     // If settlement has already finalized (or passed its final grant check),
     // route to the late-reward recovery hook so valid rewards are never dropped.
+    // Note: intentionally allowed even after dispose() so deferred ad handles
+    // kept alive for late callbacks can still deliver the reward once.
     if (_settled || _resultFinalized) {
       if (!_lateRewardDispatched && onLateRewardEarned != null) {
         _lateRewardDispatched = true;
@@ -263,7 +278,7 @@ class RewardedAdSettlement {
   }
 
   void handleAdDismissed() {
-    if (_dismissed) return;
+    if (_dismissed || _settled) return;
     _dismissed = true;
     _safetyTimer?.cancel();
     _safetyTimer = null;
@@ -360,6 +375,7 @@ class RewardedAdSettlement {
       earned: _rewardEarned && _rewardPersisted && _grantError == null,
       failedToShow: _failedToShow && !_rewardEarned,
       timedOut: _timedOut && !_rewardEarned,
+      adShowed: _adShowed,
       rewardType: _rewardType,
       rewardAmount: _rewardAmount,
       errorCode: _errorCode,
@@ -387,6 +403,7 @@ class RewardedAdSettlement {
         earned: _rewardEarned && _rewardPersisted && _grantError == null,
         failedToShow: _failedToShow && !_rewardEarned,
         timedOut: _timedOut && !_rewardEarned,
+        adShowed: _adShowed,
         rewardType: _rewardType,
         rewardAmount: _rewardAmount,
         errorCode: _errorCode,
