@@ -861,13 +861,22 @@ void main() {
   test(
       'AdMob config, per-run revive limit, 3-level interstitial cadence, and rewarded cooldown enforce rules cleanly',
       () {
+    expect(AdConfig.isTestModeActive, isFalse);
     expect(
-      AdConfig.testRewardedAdUnitId,
-      'ca-app-pub-3940256099942544/5224354917',
+      AdConfig.diamondRewardedAdUnitId,
+      'ca-app-pub-9835196661871352/1200032334',
     );
     expect(
-      AdConfig.testInterstitialAdUnitId,
-      'ca-app-pub-3940256099942544/1033173712',
+      AdConfig.reviveRewardedAdUnitId,
+      'ca-app-pub-9835196661871352/9204158202',
+    );
+    expect(
+      AdConfig.levelInterstitialAdUnitId,
+      'ca-app-pub-9835196661871352/5686072258',
+    );
+    expect(
+      AdConfig.bannerAdUnitId,
+      'ca-app-pub-9835196661871352/2812566718',
     );
     expect(AdConfig.defaultInterstitialLevelInterval, 3);
 

@@ -5,23 +5,7 @@ import 'package:flutter/foundation.dart';
 class AdConfig {
   AdConfig._();
 
-  /// Official Google Android test App ID (put in admob_ids.xml while testing).
-  static const String testAppId = 'ca-app-pub-3940256099942544~3347511713';
-
-  /// Official Google Android test Ad Unit IDs (debug & profile builds only).
-  static const String testRewardedAdUnitId =
-      'ca-app-pub-3940256099942544/5224354917';
-  static const String testInterstitialAdUnitId =
-      'ca-app-pub-3940256099942544/1033173712';
-  /// Official Google Android test Anchored Adaptive Banner Ad Unit ID.
-  static const String testBannerAdUnitId =
-      'ca-app-pub-3940256099942544/9214589741';
-
-  static const String testDiamondRewardedAdUnitId = testRewardedAdUnitId;
-  static const String testReviveRewardedAdUnitId = testRewardedAdUnitId;
-  static const String testLevelInterstitialAdUnitId = testInterstitialAdUnitId;
-
-  /// Production release Ad Unit IDs (can be overridden via --dart-define).
+  /// Production Ad Unit IDs (can be overridden via --dart-define).
   static const String _prodDiamondRewardedId = String.fromEnvironment(
     'ADMOB_DIAMOND_REWARDED_ID',
     defaultValue: 'ca-app-pub-9835196661871352/1200032334',
@@ -89,20 +73,13 @@ class AdConfig {
     return 'debug';
   }
 
-  /// Whether Google test ad unit IDs are active in the current build mode.
-  static bool get isTestModeActive => !kReleaseMode;
+  /// Production ad unit IDs are always active in all build modes.
+  static bool get isTestModeActive => false;
 
   /// Masks a live ad unit ID for safe diagnostic logging (never prints full ID).
   static String maskAdUnitId(String unitId) {
     final String trimmed = unitId.trim();
     if (trimmed.isEmpty) return '<empty>';
-    if (trimmed == testRewardedAdUnitId) return 'TEST_REWARDED(...54917)';
-    if (trimmed == testInterstitialAdUnitId) {
-      return 'TEST_INTERSTITIAL(...3712)';
-    }
-    if (trimmed == testBannerAdUnitId) {
-      return 'TEST_BANNER(...89741)';
-    }
     final int slashIdx = trimmed.lastIndexOf('/');
     if (slashIdx >= 0 && slashIdx + 1 < trimmed.length) {
       final String suffix = trimmed.substring(slashIdx + 1);
@@ -117,39 +94,21 @@ class AdConfig {
   static bool get isAndroidSupported =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  /// Rewarded Ad Unit ID for "Watch Ad For 5 Diamonds" in Store and optional
-  /// Level-Up bonus rewarded ad.
-  /// Uses Google's official test ID in debug/profile builds.
-  /// Never falls back to test IDs in release builds.
-  static String get diamondRewardedAdUnitId {
-    if (kReleaseMode) return _prodDiamondRewardedId.trim();
-    return testDiamondRewardedAdUnitId;
-  }
+  /// Production Rewarded Ad Unit ID for "Watch Ad For 5 Diamonds" in Store
+  /// and optional Level-Up bonus rewarded ad.
+  static String get diamondRewardedAdUnitId => _prodDiamondRewardedId.trim();
 
-  /// Rewarded Ad Unit ID for "Watch Ad To Revive" on Game Over.
-  /// Uses Google's official test ID in debug/profile builds.
-  /// Never falls back to test IDs in release builds.
-  static String get reviveRewardedAdUnitId {
-    if (kReleaseMode) return _prodReviveRewardedId.trim();
-    return testReviveRewardedAdUnitId;
-  }
+  /// Production Rewarded Ad Unit ID for "Watch Ad To Revive" on Game Over.
+  static String get reviveRewardedAdUnitId => _prodReviveRewardedId.trim();
 
-  /// Non-rewarded Interstitial Ad Unit ID shown at eligible level transitions.
-  /// Uses Google's official test ID in debug/profile builds.
-  /// Never falls back to test IDs in release builds.
-  static String get levelInterstitialAdUnitId {
-    if (kReleaseMode) return _prodLevelInterstitialId.trim();
-    return testLevelInterstitialAdUnitId;
-  }
+  /// Production non-rewarded Interstitial Ad Unit ID shown at eligible level
+  /// transitions.
+  static String get levelInterstitialAdUnitId =>
+      _prodLevelInterstitialId.trim();
 
-  /// Anchored Adaptive Banner Ad Unit ID for non-gameplay UI screens
-  /// (Home Dashboard, Ready screen, Game Over screen, and Store).
-  /// Uses Google's official test ID in debug/profile builds.
-  /// Never falls back to test IDs in release builds.
-  static String get bannerAdUnitId {
-    if (kReleaseMode) return _prodBannerId.trim();
-    return testBannerAdUnitId;
-  }
+  /// Production Anchored Adaptive Banner Ad Unit ID for non-gameplay UI
+  /// screens.
+  static String get bannerAdUnitId => _prodBannerId.trim();
 
   static bool get hasDiamondRewardedId => diamondRewardedAdUnitId.isNotEmpty;
   static bool get hasReviveRewardedId => reviveRewardedAdUnitId.isNotEmpty;

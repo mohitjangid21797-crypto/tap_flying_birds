@@ -74,13 +74,13 @@ class _FakeBannerHandle implements BannerAdHandle {
 }
 
 void main() {
-  test('AdConfig uses test banner ID in non-release and masks it safely', () {
-    expect(AdConfig.bannerAdUnitId, AdConfig.testBannerAdUnitId);
-    expect(AdConfig.hasBannerId, isTrue);
+  test('AdConfig uses production banner ID and masks it safely', () {
     expect(
-      AdConfig.maskAdUnitId(AdConfig.testBannerAdUnitId),
-      'TEST_BANNER(...89741)',
+      AdConfig.bannerAdUnitId,
+      'ca-app-pub-9835196661871352/2812566718',
     );
+    expect(AdConfig.isTestModeActive, isFalse);
+    expect(AdConfig.hasBannerId, isTrue);
     expect(
       AdConfig.maskAdUnitId('ca-app-pub-9835196661871352/2812566718'),
       'PROD(.../6718)',
