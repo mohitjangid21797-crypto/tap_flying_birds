@@ -1,12 +1,12 @@
 // This is a generated file; do not edit or check into version control.
 FLUTTER_ROOT=C:\Users\mohit\Flutter\flutter
-FLUTTER_APPLICATION_PATH=C:\Users\mohit\Placement Preparation\Development\Flutter Development\Tap Flying Bird\tap_flying_birds
-FLUTTER_FRAMEWORK_SWIFT_PACKAGE_PATH=C:\Users\mohit\Placement Preparation\Development\Flutter Development\Tap Flying Bird\tap_flying_birds\ios\Flutter\ephemeral\Packages\.packages\FlutterFramework
+FLUTTER_APPLICATION_PATH=C:\Users\mohit\Placement Preparation\Development\Flutter Development\tap_flying_birds
+FLUTTER_FRAMEWORK_SWIFT_PACKAGE_PATH=C:\Users\mohit\Placement Preparation\Development\Flutter Development\tap_flying_birds\ios\Flutter\ephemeral\Packages\.packages\FlutterFramework
 COCOAPODS_PARALLEL_CODE_SIGN=true
 FLUTTER_TARGET=lib\main.dart
 FLUTTER_BUILD_DIR=build
-FLUTTER_BUILD_NAME=1.0.0
-FLUTTER_BUILD_NUMBER=1
+FLUTTER_BUILD_NAME=1.0.1
+FLUTTER_BUILD_NUMBER=2
 EXCLUDED_ARCHS[sdk=iphonesimulator*]=i386
 EXCLUDED_ARCHS[sdk=iphoneos*]=armv7
 DART_OBFUSCATION=false
