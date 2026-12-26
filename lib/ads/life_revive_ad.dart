@@ -396,6 +396,7 @@ class LifeReviveAd extends ChangeNotifier {
             if (handle == null) {
               _ad = null;
               _adLoadedAt = null;
+              _statusMessage = 'Ad Failed To Load. Retrying...';
               _diag('loadFailed customLoader returned null');
               _scheduleRetry();
             } else {
@@ -403,6 +404,7 @@ class LifeReviveAd extends ChangeNotifier {
               _retryAttempt = 0;
               _ad = handle;
               _adLoadedAt = _now();
+              _statusMessage = null;
               _diag('loadSucceeded customLoader');
             }
             _safeNotify();
@@ -411,6 +413,7 @@ class LifeReviveAd extends ChangeNotifier {
             _loading = false;
             _ad = null;
             _adLoadedAt = null;
+            _statusMessage = 'Ad Failed To Load. Retrying...';
             _diag('loadFailed customLoader error=$error');
             _scheduleRetry();
             _safeNotify();
@@ -435,9 +438,17 @@ class LifeReviveAd extends ChangeNotifier {
             _retryAttempt = 0;
             _ad = GoogleRewardedAdHandle(ad);
             _adLoadedAt = _now();
+            _statusMessage = null;
+            final ResponseInfo? info = ad.responseInfo;
+            final AdapterResponseInfo? loadedAdapter =
+                info?.loadedAdapterResponseInfo;
             _diag(
               'loadSucceeded mode=${AdConfig.buildModeLabel} '
-              'unit=${AdConfig.maskAdUnitId(_adUnitId)}',
+              'unit=${AdConfig.maskAdUnitId(_adUnitId)} '
+              'responseId=${info?.responseId ?? "null"} '
+              'mediation=${info?.mediationAdapterClassName ?? "null"} '
+              'adapter=${loadedAdapter?.adapterClassName ?? "null"} '
+              'adSource=${loadedAdapter?.adSourceName ?? "null"}',
             );
             _safeNotify();
           },
@@ -445,8 +456,10 @@ class LifeReviveAd extends ChangeNotifier {
             _loading = false;
             _ad = null;
             _adLoadedAt = null;
+            _statusMessage = 'Ad Failed To Load. Retrying...';
             _diag(
               'onAdFailedToLoad code=${error.code} domain=${error.domain} '
+              'responseId=${error.responseInfo?.responseId ?? "null"} '
               'message=${error.message}',
             );
             _scheduleRetry();
@@ -458,6 +471,7 @@ class LifeReviveAd extends ChangeNotifier {
       _loading = false;
       _ad = null;
       _adLoadedAt = null;
+      _statusMessage = 'Ad Failed To Load. Retrying...';
       _diag('loadException error=$e');
       _scheduleRetry();
       _safeNotify();
@@ -683,11 +697,16 @@ class LifeReviveAd extends ChangeNotifier {
     _discardExpiredAdIfNeeded();
     final RewardedAdHandle? ad = _ad;
     if (ad == null) {
+      _statusMessage = 'Ad Not Ready Yet. Retrying...';
       _recordDebugReason('ad_not_ready');
       load();
+      _safeNotify();
       return LifeReviveOutcome(
         revived: false,
-        message: _formatUserFailureMessage('Ad Not Ready Yet', 'ad_not_ready'),
+        message: _formatUserFailureMessage(
+          'Ad Not Ready Yet. Retrying...',
+          'ad_not_ready',
+        ),
       );
     }
 
@@ -806,9 +825,10 @@ class LifeReviveAd extends ChangeNotifier {
           effectiveRevive: effectiveRevive,
           source: 'late_post_settle',
         );
-        if (applied) {
-          _safeNotify();
+        if (!applied && captureRunId == _currentRunId && !_disposed) {
+          _statusMessage = 'Could Not Revive Right Now. Please Try Again.';
         }
+        _safeNotify();
       },
     );
     _activeSettlement = settlement;
@@ -887,12 +907,13 @@ class LifeReviveAd extends ChangeNotifier {
         );
       } else {
         final String reason = _lastDebugReason ?? 'apply_rejected';
+        const String baseMsg = 'Could Not Revive Right Now. Please Try Again.';
+        if (captureRunId == _currentRunId) {
+          _statusMessage = baseMsg;
+        }
         outcome = LifeReviveOutcome(
           revived: false,
-          message: _formatUserFailureMessage(
-            'Could Not Revive Right Now.',
-            reason,
-          ),
+          message: _formatUserFailureMessage(baseMsg, reason),
         );
       }
     } else if (result.failedToShow) {
@@ -900,12 +921,11 @@ class LifeReviveAd extends ChangeNotifier {
       final String reason =
           'failed_to_show_${result.errorCode ?? "na"}_${result.errorMessage ?? "unknown"}';
       _recordDebugReason(reason);
+      const String baseMsg = 'Ad Could Not Be Shown. Please Try Again.';
+      _statusMessage = baseMsg;
       outcome = LifeReviveOutcome(
         revived: false,
-        message: _formatUserFailureMessage(
-          'Ad Could Not Be Shown.',
-          reason,
-        ),
+        message: _formatUserFailureMessage(baseMsg, reason),
       );
     } else if (result.timedOut) {
       _setTransactionState(
@@ -913,12 +933,11 @@ class LifeReviveAd extends ChangeNotifier {
         'show_safety_timeout',
       );
       _recordDebugReason('show_safety_timeout');
+      const String baseMsg = 'Ad Timed Out. Please Try Again.';
+      _statusMessage = baseMsg;
       outcome = LifeReviveOutcome(
         revived: false,
-        message: _formatUserFailureMessage(
-          'Ad Timed Out. Please Try Again.',
-          'show_safety_timeout',
-        ),
+        message: _formatUserFailureMessage(baseMsg, 'show_safety_timeout'),
       );
     } else {
       _setTransactionState(
@@ -926,12 +945,11 @@ class LifeReviveAd extends ChangeNotifier {
         'dismissed_without_reward',
       );
       _recordDebugReason('dismissed_without_reward');
+      const String baseMsg = 'Watch Full Ad To Revive.';
+      _statusMessage = baseMsg;
       outcome = LifeReviveOutcome(
         revived: false,
-        message: _formatUserFailureMessage(
-          'Watch Full Ad To Revive.',
-          'dismissed_without_reward',
-        ),
+        message: _formatUserFailureMessage(baseMsg, 'dismissed_without_reward'),
       );
     }
 

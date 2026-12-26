@@ -74,8 +74,13 @@ class AdsManager extends ChangeNotifier implements AdsCoordinator {
   void setReviveHandler(
     FutureOr<void> Function()? handler, {
     bool Function()? canApply,
+    bool Function()? verifyApplied,
   }) {
-    lifeReviveAd.setDefaultReviveHandler(handler, canApply: canApply);
+    lifeReviveAd.setDefaultReviveHandler(
+      handler,
+      canApply: canApply,
+      verifyApplied: verifyApplied,
+    );
   }
 
   /// Registers the authoritative game-level diamond grant callback for both
@@ -248,7 +253,11 @@ class AdsManager extends ChangeNotifier implements AdsCoordinator {
   bool tryAcquireFullScreenAd() {
     if (_fullScreenAdShowing || _disposed) return false;
     _fullScreenAdShowing = true;
-    _audioPauseHook?.call(true);
+    try {
+      _audioPauseHook?.call(true);
+    } catch (e) {
+      debugPrint('AdsManager audio pause hook error: $e');
+    }
     _safeNotify();
     return true;
   }
@@ -257,7 +266,11 @@ class AdsManager extends ChangeNotifier implements AdsCoordinator {
   void releaseFullScreenAd() {
     if (!_fullScreenAdShowing) return;
     _fullScreenAdShowing = false;
-    _audioPauseHook?.call(false);
+    try {
+      _audioPauseHook?.call(false);
+    } catch (e) {
+      debugPrint('AdsManager audio resume hook error: $e');
+    }
     _safeNotify();
   }
 

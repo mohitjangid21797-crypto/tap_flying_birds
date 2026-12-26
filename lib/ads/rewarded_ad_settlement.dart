@@ -41,7 +41,7 @@ class GoogleRewardedAdHandle implements RewardedAdHandle {
   bool _disposed = false;
   int? _diagTxId;
   int? _diagRunId;
-  String _diagPrefix = '[ReviveDiag]';
+  String _diagPrefix = '[AdRewardDiag]';
 
   void setDiagContext({
     required int transactionId,
@@ -51,6 +51,15 @@ class GoogleRewardedAdHandle implements RewardedAdHandle {
     _diagTxId = transactionId;
     _diagRunId = runId;
     _diagPrefix = prefix;
+  }
+
+  String _formatResponseInfo(ResponseInfo? info) {
+    if (info == null) return 'responseInfo=null';
+    final AdapterResponseInfo? loaded = info.loadedAdapterResponseInfo;
+    return 'responseId=${info.responseId ?? "null"} '
+        'mediation=${info.mediationAdapterClassName ?? "null"} '
+        'adapter=${loaded?.adapterClassName ?? "null"} '
+        'adSource=${loaded?.adSourceName ?? "null"}';
   }
 
   @override
@@ -70,6 +79,13 @@ class GoogleRewardedAdHandle implements RewardedAdHandle {
       return;
     }
 
+    debugPrint(
+      '$_diagPrefix admob_show_invoked '
+      'tx=${_diagTxId ?? "n/a"} runId=${_diagRunId ?? "n/a"} '
+      'adUnitId=${AdConfig.maskAdUnitId(_ad.adUnitId)} '
+      '${_formatResponseInfo(_ad.responseInfo)}',
+    );
+
     _ad.fullScreenContentCallback = FullScreenContentCallback<RewardedAd>(
       onAdShowedFullScreenContent: (RewardedAd _) {
         debugPrint(
@@ -77,6 +93,18 @@ class GoogleRewardedAdHandle implements RewardedAdHandle {
           'tx=${_diagTxId ?? "n/a"} runId=${_diagRunId ?? "n/a"}',
         );
         onShowed();
+      },
+      onAdImpression: (RewardedAd _) {
+        debugPrint(
+          '$_diagPrefix admob_onAdImpression '
+          'tx=${_diagTxId ?? "n/a"} runId=${_diagRunId ?? "n/a"}',
+        );
+      },
+      onAdClicked: (RewardedAd _) {
+        debugPrint(
+          '$_diagPrefix admob_onAdClicked '
+          'tx=${_diagTxId ?? "n/a"} runId=${_diagRunId ?? "n/a"}',
+        );
       },
       onAdDismissedFullScreenContent: (RewardedAd _) {
         debugPrint(
@@ -89,23 +117,38 @@ class GoogleRewardedAdHandle implements RewardedAdHandle {
         debugPrint(
           '$_diagPrefix admob_onAdFailedToShowFullScreenContent '
           'tx=${_diagTxId ?? "n/a"} runId=${_diagRunId ?? "n/a"} '
-          'code=${error.code} message=${error.message}',
+          'code=${error.code} domain=${error.domain} message=${error.message}',
         );
         onFailedToShow(code: error.code, message: error.message);
       },
     );
 
     await _ad.show(
-      onUserEarnedReward: (AdWithoutView _, RewardItem reward) {
+      onUserEarnedReward: (AdWithoutView ad, RewardItem reward) {
+        debugPrint('$_diagPrefix ADMOB_REWARD_CALLBACK_ENTERED');
+        debugPrint('$_diagPrefix rewardAmount=${reward.amount}');
+        debugPrint('$_diagPrefix rewardType=${reward.type}');
+        debugPrint(
+          '$_diagPrefix adUnitId=${AdConfig.maskAdUnitId(ad.adUnitId)} '
+          'tx=${_diagTxId ?? "n/a"} runId=${_diagRunId ?? "n/a"} '
+          'sameInstance=${identical(ad, _ad)}',
+        );
         debugPrint(
           '$_diagPrefix admob_reward_callback_received '
           'tx=${_diagTxId ?? "n/a"} runId=${_diagRunId ?? "n/a"} '
           'rewardAmount=${reward.amount} rewardType=${reward.type}',
         );
-        onUserEarnedReward(
-          rewardType: reward.type,
-          rewardAmount: reward.amount,
-        );
+
+        try {
+          onUserEarnedReward(
+            rewardType: reward.type,
+            rewardAmount: reward.amount,
+          );
+        } catch (error, stackTrace) {
+          debugPrint('$_diagPrefix REWARD_CALLBACK_EXCEPTION: $error');
+          debugPrint('$stackTrace');
+          rethrow;
+        }
       },
     );
 

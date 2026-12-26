@@ -607,4 +607,43 @@ void main() {
     expect(lateCalls, 1);
     settlement.dispose();
   });
+
+  test(
+      '15. AdsManager forwards verifyApplied and populates clear retry/failure statusMessage',
+      () async {
+    final AdsManager manager = AdsManager(
+      rewardGraceWindow: const Duration(milliseconds: 50),
+      lifeReviveAdLoader: (_) async => null,
+    );
+    bool gamePlaying = false;
+    manager.setReviveHandler(
+      () {},
+      canApply: () => true,
+      verifyApplied: () => gamePlaying,
+    );
+
+    final _FakeRewardedAdHandle fake1 = _FakeRewardedAdHandle();
+    manager.lifeReviveAd.setPreloadedAdForTesting(fake1);
+    final Future<LifeReviveOutcome> failedVerify =
+        manager.lifeReviveAd.showForRevive();
+    await Future<void>.delayed(Duration.zero);
+    fake1.triggerReward();
+    fake1.triggerDismiss();
+    expect((await failedVerify).revived, isFalse);
+    expect(manager.lifeReviveAd.revivesUsedThisRun, 0);
+    expect(manager.lifeReviveAd.statusMessage, isNotNull);
+
+    gamePlaying = true;
+    final _FakeRewardedAdHandle fake2 = _FakeRewardedAdHandle();
+    manager.lifeReviveAd.setPreloadedAdForTesting(fake2);
+    final Future<LifeReviveOutcome> okVerify =
+        manager.lifeReviveAd.showForRevive();
+    await Future<void>.delayed(Duration.zero);
+    fake2.triggerReward();
+    fake2.triggerDismiss();
+    expect((await okVerify).revived, isTrue);
+    expect(manager.lifeReviveAd.revivesUsedThisRun, 1);
+    expect(manager.lifeReviveAd.statusMessage, isNull);
+    manager.dispose();
+  });
 }

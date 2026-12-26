@@ -49,6 +49,7 @@ class DiamondRewardedAds extends ChangeNotifier {
   bool _loading = false;
   bool _showing = false;
   bool _disposed = false;
+  int _showSeq = 0;
   String? _statusMessage;
 
   bool get isReady => _ad != null && !_showing;
@@ -259,10 +260,20 @@ class DiamondRewardedAds extends ChangeNotifier {
       onGrantReward: () => effectiveGrant(rewardAmount),
     );
 
+    final int transactionId = ++_showSeq;
     settlement.markShowCalled(
       'mode=${AdConfig.buildModeLabel} '
-      'unit=${AdConfig.maskAdUnitId(_adUnitId)}',
+      'unit=${AdConfig.maskAdUnitId(_adUnitId)} '
+      'tx=$transactionId',
     );
+
+    if (ad is GoogleRewardedAdHandle) {
+      ad.setDiagContext(
+        transactionId: transactionId,
+        runId: 0,
+        prefix: '[${placementTag}Diag]',
+      );
+    }
 
     try {
       await ad.show(
